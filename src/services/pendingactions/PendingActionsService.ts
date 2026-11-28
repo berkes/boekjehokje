@@ -4,7 +4,7 @@
  * Implements the PendingActionsPort (issue #36): booking writes are
  * queued instead of performed immediately. Each queued action is
  * performed through the calendar service after a configurable delay
- * (30 seconds by default); until then it can be cancelled ("undo",
+ * (15 seconds by default); until then it can be cancelled ("undo",
  * which cancels every pending action). The timer is injected through
  * the TimerPort output port, so tests control the delay with a fake.
  *
@@ -40,7 +40,7 @@ export interface PendingActionsServiceDeps {
   rooms: RoomsPort;
   /** The timer (output port) the delay is scheduled on */
   timer: TimerPort;
-  /** The delay before a queued action is performed (default: 30 seconds) */
+  /** The delay before a queued action is performed (default: 15 seconds) */
   delayMs?: number;
 }
 

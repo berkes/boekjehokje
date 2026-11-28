@@ -941,6 +941,17 @@ export class OverviewPage {
   }
 
   /**
+   * Assert the queued toast counts down the remaining seconds: it shows
+   * "Nog {seconds} seconden" (issue #36). The fixed page clock is paused,
+   * so the number only changes when the test advances the clock.
+   */
+  async assertQueuedToastCountsDown(seconds: number): Promise<void> {
+    await expect(this.pendingActionToast()).toContainText(
+      `Nog ${seconds} seconden`,
+    );
+  }
+
+  /**
    * Assert the undo toast shows the performed message for the action on
    * the room label (the write succeeded after the delay, issue #36).
    */

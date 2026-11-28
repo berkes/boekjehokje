@@ -41,7 +41,7 @@ Layers, top to bottom:
   (`PreferencesService` over a `KeyValueStorePort`), **pendingactions**
   (`PendingActionsService` over the calendar service + the rooms service + a
   `TimerPort`; queues the booking writes and performs them after a configurable
-  delay — 30 seconds by default — so they can be undone, issue #36).
+  delay — 15 seconds by default — so they can be undone, issue #36).
 - **Adapters / repositories** — inside the service modules:
   `GoogleCalendarRepositoryAdapter` (REST GET/POST/PATCH/DELETE
   `.../calendars/{id}/events` against `CALENDAR_ID`, reading the OAuth token
@@ -220,7 +220,7 @@ sequenceDiagram
   User->>Form: pick a slot, fill in contact, confirm
   Form->>Board: onSubmit(NewBooking)
   Board->>Pending: queueCreate(NewBooking) (undo toast shown meanwhile)
-  Note over Pending: after the 30s delay, unless undone
+  Note over Pending: after the 15s delay, unless undone
   Pending->>Service: createBooking(NewBooking)
   Service->>Format: eventFormat.serialize(booking)
   Format-->>Service: EventDraft (summary "03 KH | Bèr", description = contact)
@@ -272,9 +272,9 @@ sequenceDiagram
 
 Create, update and delete go through the pending actions service, not straight
 to the calendar service: the write is queued and performed after a configurable
-delay (30 seconds), while a toast offers "Ongedaan maken" to cancel every
-pending action. Closing the window while actions are queued triggers the
-browser's beforeunload alert.
+delay (15 seconds), while a toast counts down the remaining seconds and offers
+"Ongedaan maken" to cancel every pending action. Closing the window while
+actions are queued triggers the browser's beforeunload alert.
 
 ```mermaid
 sequenceDiagram
@@ -287,9 +287,9 @@ sequenceDiagram
 
   User->>UI: confirm the form / press "Verwijderen"
   UI->>Hook: queueCreate / queueUpdate / queueDelete
-  Hook->>Pending: queue the action (timer scheduled, 30s)
+  Hook->>Pending: queue the action (timer scheduled, 15s)
   Pending-->>Hook: event "queued"
-  Hook-->>UI: toast "Boeking \"03 KH\" wordt aangemaakt." + "Ongedaan maken"
+  Hook-->>UI: toast "Boeking \"03 KH\" wordt aangemaakt." + countdown + "Ongedaan maken"
   alt user presses "Ongedaan maken" before the delay
     UI->>Hook: undo
     Hook->>Pending: cancelAll()

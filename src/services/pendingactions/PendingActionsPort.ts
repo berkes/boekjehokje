@@ -4,7 +4,7 @@
  * The undo feature (issue #36): booking writes (create, update, delete)
  * are not performed immediately but queued, so the user can undo them.
  * The service performs each queued action after a configurable delay
- * (30 seconds by default) and reports every state change to its
+ * (15 seconds by default) and reports every state change to its
  * subscribers; "undo" cancels all pending actions.
  */
 
@@ -56,7 +56,7 @@ export type PendingActionListener = (event: PendingActionEvent) => void;
  */
 export interface PendingActionsPort {
   /**
-   * The delay after which a queued action is performed (30 seconds by
+   * The delay after which a queued action is performed (15 seconds by
    * default, issue #36)
    */
   readonly delayMs: number;

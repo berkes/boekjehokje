@@ -80,7 +80,7 @@ The conventions, in short:
 - **Booking specs cover the writes**: confirming the booking form POSTs the
   standardized event to the mocked events endpoint (issue #14), the
   update/delete flows are issue #13. Since the undo feature (issue #36) the
-  writes are queued and only sent after the 30 second undo delay, so the write
+  writes are queued and only sent after the 15 second undo delay, so the write
   specs advance the fixed page clock past it with `runPendingActions()`; the
   timed undo toast itself is covered by `undo.spec.ts`.
 

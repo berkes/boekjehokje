@@ -11,8 +11,9 @@
 import Alert from "@mui/material/Alert";
 import type { AlertColor } from "@mui/material/Alert";
 import Button from "@mui/material/Button";
+import LinearProgress from "@mui/material/LinearProgress";
 import Snackbar from "@mui/material/Snackbar";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import type { ActionToast } from "../hooks/usePendingActions.ts";
 import type { PendingAction, PendingActionEvent } from "../services/index.ts";
 
@@ -97,6 +98,37 @@ function CancelledMessage(
 }
 
 /**
+ * The countdown for a queued action: how many seconds remain until the
+ * action is performed, ticking down every second, with a progress bar
+ */
+function Countdown(
+  { expiresAt, delayMs }: { expiresAt: number; delayMs: number },
+): React.JSX.Element {
+  const remaining = () =>
+    Math.max(0, Math.ceil((expiresAt - Date.now()) / 1_000));
+  const [seconds, setSeconds] = useState(remaining);
+
+  useEffect(() => {
+    const tick = (): void => setSeconds(remaining());
+    tick();
+    const interval = setInterval(tick, 1_000);
+    return () => clearInterval(interval);
+  }, [expiresAt]);
+
+  const totalSeconds = Math.ceil(delayMs / 1_000);
+  return (
+    <div>
+      Nog {seconds} {seconds === 1 ? "seconde" : "seconden"}
+      <LinearProgress
+        variant="determinate"
+        value={totalSeconds === 0 ? 100 : (seconds / totalSeconds) * 100}
+        sx={{ mt: 0.5 }}
+      />
+    </div>
+  );
+}
+
+/**
  * The severity of an event's toast
  */
 function severityOf(event: PendingActionEvent): AlertColor {
@@ -138,7 +170,14 @@ export function PendingActionToasts(
           )
           : undefined}
       >
-        {event.type === "queued" && <QueuedMessage action={event.action} />}
+        {event.type === "queued" && (
+          <>
+            <QueuedMessage action={event.action} />
+            {toast.expiresAt !== null && (
+              <Countdown expiresAt={toast.expiresAt} delayMs={delayMs} />
+            )}
+          </>
+        )}
         {event.type === "performed" && (
           <PerformedMessage action={event.action} />
         )}
