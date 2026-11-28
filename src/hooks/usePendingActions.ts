@@ -35,6 +35,11 @@ export interface UsePendingActionsOptions {
 export interface ActionToast {
   event: PendingActionEvent;
   open: boolean;
+  /**
+   * For a queued event: when the action is performed (ms since epoch), so
+   * the toast can count down the remaining seconds; null for results
+   */
+  expiresAt: number | null;
 }
 
 /**
@@ -72,6 +77,7 @@ export function usePendingActions(
   const [event, setEvent] = useState<PendingActionEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [queuedAt, setQueuedAt] = useState<number | null>(null);
   const onSettledRef = useRef(options.onSettled);
 
   useEffect(() => {
@@ -83,6 +89,7 @@ export function usePendingActions(
     const unsubscribe = service.subscribe((next) => {
       setEvent(next);
       setDismissed(false);
+      setQueuedAt(next.type === "queued" ? Date.now() : null);
       setPendingCount(service.pending().length);
       if (next.type === "performed" || next.type === "failed") {
         onSettledRef.current?.(next);
@@ -141,7 +148,13 @@ export function usePendingActions(
     queueUpdate,
     queueDelete,
     undo,
-    toast: event === null ? null : { event, open: !dismissed },
+    toast: event === null ? null : {
+      event,
+      open: !dismissed,
+      expiresAt: event.type === "queued" && queuedAt !== null
+        ? queuedAt + service.delayMs
+        : null,
+    },
     dismissToast,
     pendingCount,
     delayMs: service.delayMs,

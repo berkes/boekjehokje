@@ -10,7 +10,7 @@ import { OverviewPage } from "../pages/OverviewPage.ts";
  * Booking writes are queued, not performed immediately: confirming
  * shows a toast that the action is queued, with an "Ongedaan maken"
  * link, and nothing is written to the calendar API yet. The fixed page
- * clock is paused, so the 30 second delay only passes when the test
+ * clock is paused, so the 15 second delay only passes when the test
  * advances it (runPendingActions): then the write is performed and the
  * result toast shows. Undo cancels every pending action: nothing is
  * written, ever.
@@ -37,6 +37,7 @@ test("User can undo a queued booking, so nothing is written to the calendar API"
   await overview.submitBookingForm();
 
   await overview.assertQueuedToastIsShown("03 KH", "create");
+  await overview.assertQueuedToastCountsDown(15);
   await overview.assertNoCalendarWrites();
   await overview.assertBookingFormIsClosed();
 
@@ -51,7 +52,8 @@ test("User can undo a queued booking, so nothing is written to the calendar API"
  * Given I am signed in as Bèr and the booking form is open for the
  * 10:00 block in Kletshok 03
  * When I fill in my contact and confirm
- * Then a toast shows that the booking is queued
+ * Then a toast shows that the booking is queued, counting down the
+ * remaining seconds
  * When the undo delay passes
  * Then the booking is written to the calendar API (POST) with summary
  * "03 KH | Bèr", the contact in the description, start
@@ -68,6 +70,11 @@ test("User sees the queued toast disappear after the delay, the write is perform
   await overview.fillContact("ber@boekjehokje.test");
   await overview.submitBookingForm();
   await overview.assertQueuedToastIsShown("03 KH", "create");
+  await overview.assertQueuedToastCountsDown(15);
+
+  // the countdown ticks down while the fixed clock advances
+  await authedPage.clock.runFor(5_000);
+  await overview.assertQueuedToastCountsDown(10);
 
   await overview.runPendingActions();
 
