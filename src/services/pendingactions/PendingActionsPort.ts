@@ -15,10 +15,10 @@ import type {
 } from "../calendar/CalendarServicePort.ts";
 
 /**
- * The default delay before a queued action is performed: 30 seconds
+ * The default delay before a queued action is performed: 15 seconds
  * (issue #36). Configurable through the service's dependencies.
  */
-export const DEFAULT_PENDING_ACTION_DELAY_MS = 30_000;
+export const DEFAULT_PENDING_ACTION_DELAY_MS = 15_000;
 
 /**
  * The kind of write a pending action performs
