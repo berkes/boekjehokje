@@ -63,7 +63,7 @@ function booking(overrides: Partial<Booking> = {}): Booking {
   };
 }
 
-Deno.test("queueCreate emits queued, writes nothing yet and schedules the 30 second delay", () => {
+Deno.test("queueCreate emits queued, writes nothing yet and schedules the 15 second delay", () => {
   const { services, fakes } = buildTestServices();
   const events: PendingActionEvent[] = [];
   services.pendingActions.subscribe((event) => events.push(event));
@@ -80,8 +80,8 @@ Deno.test("queueCreate emits queued, writes nothing yet and schedules the 30 sec
   assertEquals(fakes.timer.scheduledDelays(), [
     DEFAULT_PENDING_ACTION_DELAY_MS,
   ]);
-  assertEquals(DEFAULT_PENDING_ACTION_DELAY_MS, 30_000);
-  assertEquals(services.pendingActions.delayMs, 30_000);
+  assertEquals(DEFAULT_PENDING_ACTION_DELAY_MS, 15_000);
+  assertEquals(services.pendingActions.delayMs, 15_000);
 });
 
 Deno.test("a queued create is written after the delay and emits performed", async () => {
