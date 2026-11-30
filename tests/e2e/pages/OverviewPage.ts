@@ -941,14 +941,17 @@ export class OverviewPage {
   }
 
   /**
-   * Assert the queued toast counts down the remaining seconds: it shows
-   * "Nog {seconds} seconden" (issue #36). The fixed page clock is paused,
-   * so the number only changes when the test advances the clock.
+   * Assert the undo button carries a progress fill that grows as the clock
+   * advances (issue #36): advancing 5 of the 15 delay seconds must grow
+   * the fill by about a third.
    */
-  async assertQueuedToastCountsDown(seconds: number): Promise<void> {
-    await expect(this.pendingActionToast()).toContainText(
-      `Nog ${seconds} seconden`,
-    );
+  async assertUndoProgressFillsUp(): Promise<void> {
+    const fill = this.page.getByTestId("undo-progress-fill");
+    const widthOf = (): Promise<number> =>
+      fill.evaluate((el) => parseFloat((el as HTMLElement).style.width) || 0);
+    const before = await widthOf();
+    await this.page.clock.runFor(5_000);
+    await expect.poll(widthOf, { timeout: 5000 }).toBeGreaterThan(before + 25);
   }
 
   /**
