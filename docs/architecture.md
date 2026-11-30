@@ -272,9 +272,9 @@ sequenceDiagram
 
 Create, update and delete go through the pending actions service, not straight
 to the calendar service: the write is queued and performed after a configurable
-delay (15 seconds), while a toast counts down the remaining seconds and offers
-"Ongedaan maken" to cancel every pending action. Closing the window while
-actions are queued triggers the browser's beforeunload alert.
+delay (15 seconds), while a toast offers "Ongedaan maken" — the button's fill
+grows as the delay passes — to cancel every pending action. Closing the window
+while actions are queued triggers the browser's beforeunload alert.
 
 ```mermaid
 sequenceDiagram
@@ -289,7 +289,7 @@ sequenceDiagram
   UI->>Hook: queueCreate / queueUpdate / queueDelete
   Hook->>Pending: queue the action (timer scheduled, 15s)
   Pending-->>Hook: event "queued"
-  Hook-->>UI: toast "Boeking \"03 KH\" wordt aangemaakt." + countdown + "Ongedaan maken"
+  Hook-->>UI: toast "Boeking \"03 KH\" wordt aangemaakt." + "Ongedaan maken" (button fill = progress)
   alt user presses "Ongedaan maken" before the delay
     UI->>Hook: undo
     Hook->>Pending: cancelAll()

@@ -10,8 +10,8 @@
  */
 import Alert from "@mui/material/Alert";
 import type { AlertColor } from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import LinearProgress from "@mui/material/LinearProgress";
 import Snackbar from "@mui/material/Snackbar";
 import React, { useEffect, useState } from "react";
 import type { ActionToast } from "../hooks/usePendingActions.ts";
@@ -98,33 +98,61 @@ function CancelledMessage(
 }
 
 /**
- * The countdown for a queued action: how many seconds remain until the
- * action is performed, ticking down every second, with a progress bar
+ * The undo button for a queued action: clearly a button (outlined), with a
+ * fill that grows from the left as the delay elapses, so the remaining
+ * undo window is visible without any text (issue #36)
  */
-function Countdown(
-  { expiresAt, delayMs }: { expiresAt: number; delayMs: number },
+function UndoButton(
+  { expiresAt, delayMs, onClick }: {
+    expiresAt: number;
+    delayMs: number;
+    onClick: () => void;
+  },
 ): React.JSX.Element {
-  const remaining = () =>
-    Math.max(0, Math.ceil((expiresAt - Date.now()) / 1_000));
-  const [seconds, setSeconds] = useState(remaining);
+  const progress = () =>
+    delayMs <= 0 ? 1 : Math.min(
+      1,
+      Math.max(0, (Date.now() - (expiresAt - delayMs)) / delayMs),
+    );
+  const [fill, setFill] = useState(progress);
 
   useEffect(() => {
-    const tick = (): void => setSeconds(remaining());
+    const tick = (): void => setFill(progress());
     tick();
-    const interval = setInterval(tick, 1_000);
+    const interval = setInterval(tick, 250);
     return () => clearInterval(interval);
-  }, [expiresAt]);
+  }, [expiresAt, delayMs]);
 
-  const totalSeconds = Math.ceil(delayMs / 1_000);
   return (
-    <div>
-      Nog {seconds} {seconds === 1 ? "seconde" : "seconden"}
-      <LinearProgress
-        variant="determinate"
-        value={totalSeconds === 0 ? 100 : (seconds / totalSeconds) * 100}
-        sx={{ mt: 0.5 }}
+    <Button
+      variant="outlined"
+      color="inherit"
+      size="small"
+      onClick={onClick}
+      sx={{
+        position: "relative",
+        overflow: "hidden",
+        textTransform: "none",
+      }}
+    >
+      <Box component="span" sx={{ position: "relative", zIndex: 1 }}>
+        Ongedaan maken
+      </Box>
+      <Box
+        component="span"
+        data-testid="undo-progress-fill"
+        aria-hidden="true"
+        style={{ width: `${fill * 100}%` }}
+        sx={{
+          position: "absolute",
+          inset: 0,
+          bgcolor: "currentColor",
+          opacity: 0.25,
+          transition: "width 250ms linear",
+          pointerEvents: "none",
+        }}
       />
-    </div>
+    </Button>
   );
 }
 
@@ -164,20 +192,28 @@ export function PendingActionToasts(
         onClose={queued ? undefined : onDismiss}
         action={pendingCount > 0
           ? (
-            <Button color="inherit" size="small" onClick={onUndo}>
-              Ongedaan maken
-            </Button>
+            queued && toast.expiresAt !== null
+              ? (
+                <UndoButton
+                  expiresAt={toast.expiresAt}
+                  delayMs={delayMs}
+                  onClick={onUndo}
+                />
+              )
+              : (
+                <Button
+                  variant="outlined"
+                  color="inherit"
+                  size="small"
+                  onClick={onUndo}
+                >
+                  Ongedaan maken
+                </Button>
+              )
           )
           : undefined}
       >
-        {event.type === "queued" && (
-          <>
-            <QueuedMessage action={event.action} />
-            {toast.expiresAt !== null && (
-              <Countdown expiresAt={toast.expiresAt} delayMs={delayMs} />
-            )}
-          </>
-        )}
+        {event.type === "queued" && <QueuedMessage action={event.action} />}
         {event.type === "performed" && (
           <PerformedMessage action={event.action} />
         )}
