@@ -523,11 +523,36 @@ export class OverviewPage {
    * Drag a free range in a room's column, from "HH:mm" to "HH:mm".
    */
   async dragFreeRange(room: string, from: string, to: string): Promise<this> {
-    const start = await this.slotPoint(room, from);
-    const end = await this.slotPoint(room, to);
+    await this.holdDragFreeRange(room, from, to);
+    await this.releaseDrag();
+    return this;
+  }
+
+  /**
+   * Drag a free range in a room's column from "HH:mm" to "HH:mm" and keep
+   * holding the mouse button down, so a test can assert the live drag
+   * preview (issue #49) before releasing.
+   */
+  async holdDragFreeRange(
+    room: string,
+    from: string,
+    to: string,
+  ): Promise<this> {
+    // Scroll the "to" time into view first, so both points are measured
+    // in the same scroll state (slotPoint scrolls the window)
+    await this.slotPoint(room, to);
+    const start = await this.lanePoint(room, from);
+    const end = await this.lanePoint(room, to);
     await this.page.mouse.move(start.x, start.y);
     await this.page.mouse.down();
     await this.page.mouse.move(end.x, end.y, { steps: 8 });
+    return this;
+  }
+
+  /**
+   * Release a held drag (the mouse button goes up).
+   */
+  async releaseDrag(): Promise<this> {
     await this.page.mouse.up();
     return this;
   }
@@ -557,6 +582,34 @@ export class OverviewPage {
     await this.page.mouse.move(target.x, target.y, { steps: 10 });
     await this.page.mouse.up();
     return this;
+  }
+
+  /**
+   * Assert the live drag preview in a room's lane is marked as conflicting
+   * with an existing booking (issue #49): exactly one preview block, red.
+   */
+  async assertPreviewConflictIsShownIn(room: string): Promise<void> {
+    const preview = this.page.locator(
+      `[data-resource-id="${room}"] [data-slot-preview="true"]`,
+    );
+    await expect(preview).toHaveCount(1);
+    await expect(
+      this.page.locator(
+        `[data-resource-id="${room}"] [data-slot-preview="true"][data-slot-conflict="true"]`,
+      ),
+    ).toHaveCount(1);
+  }
+
+  /**
+   * Assert the live drag preview in a room's lane is not conflicting
+   * (issue #49).
+   */
+  async assertPreviewConflictIsNotShownIn(room: string): Promise<void> {
+    await expect(
+      this.page.locator(
+        `[data-resource-id="${room}"] [data-slot-preview="true"][data-slot-conflict="true"]`,
+      ),
+    ).toHaveCount(0);
   }
 
   /**
@@ -1208,6 +1261,36 @@ export class OverviewPage {
     return this.page.locator(
       `[data-resource-id="${room}"] [title="Nu boeken"]`,
     );
+  }
+
+  /**
+   * Assert the live drag preview in a room's lane is shown (issue #49).
+   */
+  async assertPreviewIsShownIn(room: string): Promise<void> {
+    await expect(
+      this.page.locator(
+        `[data-resource-id="${room}"] [data-slot-preview="true"]`,
+      ),
+    ).toHaveCount(1);
+  }
+
+  /**
+   * The viewport point of a time ("HH:mm") in a room's lane, without
+   * scrolling: the lane's bounding box already accounts for the board's
+   * scroll position, so the time axis maps directly onto its height.
+   */
+  private async lanePoint(
+    room: string,
+    hhmm: string,
+  ): Promise<{ x: number; y: number }> {
+    const lane = this.page.locator(`[data-resource-id="${room}"]`);
+    const [hours, minutes] = hhmm.split(":").map(Number);
+    const offsetPx = (hours * 60 + minutes) / 60 * HOUR_HEIGHT_PX;
+    const rect = await lane.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width };
+    });
+    return { x: rect.x + rect.width / 2, y: rect.y + offsetPx };
   }
 
   /**
