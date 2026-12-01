@@ -4,6 +4,7 @@ import Container from "@mui/material/Container";
 import CssBaseline from "@mui/material/CssBaseline";
 import Typography from "@mui/material/Typography";
 import { ThemeProvider } from "@mui/material/styles";
+import useMediaQuery from "@mui/material/useMediaQuery";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import React, { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -20,7 +21,7 @@ import {
 } from "./components/pages/index.ts";
 import { ServicesProvider } from "./hooks/ServicesProvider.tsx";
 import { SessionProvider, useSession } from "./hooks/useSession.tsx";
-import { appTheme } from "./theme.ts";
+import { createAppTheme } from "./theme.ts";
 import {
   AuthenticationService,
   CALENDAR_ID,
@@ -51,9 +52,16 @@ import { useGoogleLoginFlow } from "./hooks/index.ts";
  */
 function App(): React.JSX.Element {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+  // Dark or light mode follows the OS preference and is watched for
+  // changes; there is no in-app toggle (issue #42)
+  const prefersDarkMode = useMediaQuery("(prefers-color-scheme: dark)");
+  const theme = useMemo(
+    () => createAppTheme(prefersDarkMode ? "dark" : "light"),
+    [prefersDarkMode],
+  );
 
   return (
-    <ThemeProvider theme={appTheme}>
+    <ThemeProvider theme={theme}>
       <CssBaseline enableColorScheme />
       <GoogleOAuthProvider clientId={clientId}>
         <AppServices>
