@@ -1,0 +1,30 @@
+{
+  "name": "calendar-events-401",
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/calendar/v3/calendars/[^/]+/events",
+    "headers": {
+      "Authorization": {
+        "equalTo": "Bearer e2e-401-access-token"
+      }
+    }
+  },
+  "scenarioName": "calendar-401",
+  "requiredScenarioState": "Unauthorized",
+  "newScenarioState": "Started",
+  "response": {
+    "status": 401,
+    "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Access-Control-Allow-Origin": "*"
+    },
+    "jsonBody": {
+      "error": {
+        "code": 401,
+        "message": "Request had invalid authentication credentials.",
+        "status": "UNAUTHENTICATED"
+      }
+    }
+  }
+}

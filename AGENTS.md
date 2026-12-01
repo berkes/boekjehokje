@@ -173,6 +173,12 @@ by writing a session to the localStorage key `boekjehokje_authentication`
 `{"user":{"name":"...","email":"..."},"tokens":{"accessToken":"...","tokenType":"Bearer","expiresAt":<epoch milliseconds in the future>}}`.
 The app restores such a session without any Google interaction.
 
+A second E2E seam stubs the silent access-token re-request
+(`useGoogleLoginFlow`'s `requestAccessToken`, issue #67): the GIS token client
+cannot be pointed at the WireMock mock, so with the localStorage key
+`boekjehokje_e2e_refresh` set to `"fail"` the re-request rejects (the user's
+Google session is gone) and to `"succeed"` it resolves with a fake token.
+
 ## Testing
 
 Strategy per ADR-0008: ALL tests and test-utils live under `tests/` —
