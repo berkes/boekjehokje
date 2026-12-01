@@ -22,6 +22,7 @@ import { EventFormatService } from "../../../../src/services/eventformat/index.t
 import {
   type BookingUpdate,
   getDayRange,
+  MissingCalendarScopeError,
   type NewBooking,
   SessionExpiredError,
 } from "../../../../src/services/calendar/CalendarServicePort.ts";
@@ -468,10 +469,10 @@ Deno.test("deleteBooking deletes the event through the repository", async () => 
   assertEquals(repo.stored, [], "the event is gone from the repository");
 });
 
-Deno.test("write operations propagate repository errors to the caller", async () => {
+Deno.test("write operations propagate non-auth repository errors to the caller", async () => {
   const { service, repo } = makeService();
   repo.createEvent = () =>
-    Promise.reject(new CalendarApiError("forbidden", 403));
+    Promise.reject(new CalendarApiError("server error", 500));
 
   const booking: NewBooking = {
     room: "Kletshok 03",
@@ -481,7 +482,90 @@ Deno.test("write operations propagate repository errors to the caller", async ()
     end: new Date("2026-10-28T10:55:00Z"),
   };
 
-  await assertRejects(() => service.createBooking(booking), CalendarApiError);
+  await assertRejects(
+    () => service.createBooking(booking),
+    CalendarApiError,
+    "server error",
+  );
+});
+
+Deno.test("a 403 on a write throws MissingCalendarScopeError, not the raw API error, and never triggers a silent refresh", async () => {
+  const authentication = new FakeAuthenticationService();
+  const { service, repo } = makeService([], undefined, DAY, authentication);
+  let calls = 0;
+  repo.createEvent = () => {
+    calls++;
+    return Promise.reject(
+      new CalendarApiError(
+        "Google Calendar API request failed: 403 - Request had insufficient authentication scopes.",
+        403,
+      ),
+    );
+  };
+  const booking: NewBooking = {
+    room: "Kletshok 03",
+    booker: "Bèr",
+    contact: "",
+    start: new Date("2026-10-28T10:00:00Z"),
+    end: new Date("2026-10-28T10:55:00Z"),
+  };
+
+  const error = await assertRejects(
+    () => service.createBooking(booking),
+    MissingCalendarScopeError,
+  );
+
+  assertEquals(calls, 1, "no retry: a silent refresh cannot grant the scope");
+  assertEquals(
+    authentication.refreshCount,
+    0,
+    "no silent refresh is attempted on a 403",
+  );
+  assert(
+    !error.message.includes("Google"),
+    "the raw API message must not leak",
+  );
+});
+
+Deno.test("a 403 on fetch (load) also throws MissingCalendarScopeError", async () => {
+  const authentication = new FakeAuthenticationService();
+  const { service, repo } = makeService([], undefined, DAY, authentication);
+  repo.fetchError = new CalendarApiError(
+    "Google Calendar API request failed: 403 - Request had insufficient authentication scopes.",
+    403,
+  );
+
+  const error = await assertRejects(
+    () => service.getDay(DAY),
+    MissingCalendarScopeError,
+  );
+
+  assertEquals(repo.fetches.length, 1, "no retry on a 403");
+  assertEquals(authentication.refreshCount, 0);
+  assert(
+    !error.message.includes("Google"),
+    "the raw API message must not leak",
+  );
+});
+
+Deno.test("a 403 on the retry after a successful 401 refresh throws MissingCalendarScopeError", async () => {
+  const authentication = new FakeAuthenticationService();
+  const { service, repo } = makeService([], undefined, DAY, authentication);
+  let calls = 0;
+  repo.fetchError = new CalendarApiError("Unauthorized", 401);
+  authentication.refreshSession = () => {
+    calls++;
+    repo.fetchError = new CalendarApiError("Forbidden", 403);
+    return Promise.resolve(true);
+  };
+
+  await assertRejects(
+    () => service.getDay(DAY),
+    MissingCalendarScopeError,
+  );
+
+  assertEquals(calls, 1, "the session was refreshed once");
+  assertEquals(repo.fetches.length, 2, "the fetch was retried once");
 });
 
 Deno.test("a 401 on fetch silently re-establishes the session and retries the fetch once", async () => {

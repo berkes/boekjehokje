@@ -99,6 +99,24 @@ export class SessionExpiredError extends Error {
 }
 
 /**
+ * Thrown by the calendar service when the calendar source rejects an
+ * operation with 403: the stored session lacks the required scope (sessions
+ * from before issue #14 only carry the read-only calendar scope, so every
+ * write fails with 403). A silent token re-request cannot grant the missing
+ * scope, so the user must log in again through the regular login flow,
+ * which re-requests the scope (issue #37). Callers prompt for re-login on
+ * this error instead of surfacing the raw API error.
+ */
+export class MissingCalendarScopeError extends Error {
+  constructor(
+    message = "The session lacks the calendar scope; log in again",
+  ) {
+    super(message);
+    this.name = "MissingCalendarScopeError";
+  }
+}
+
+/**
  * A day range for querying bookings: local midnight to local midnight
  */
 export interface DayRange {

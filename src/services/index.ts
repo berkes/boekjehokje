@@ -34,6 +34,7 @@ export type {
 } from "./calendar/CalendarServicePort.ts";
 export {
   getDayRange,
+  MissingCalendarScopeError,
   SessionExpiredError,
 } from "./calendar/CalendarServicePort.ts";
 export type {
