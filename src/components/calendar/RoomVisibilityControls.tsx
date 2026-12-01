@@ -13,12 +13,8 @@ import { HelpOutlined } from "@mui/icons-material";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import React from "react";
-import {
-  type CalendarRoom,
-  isUnknownRoom,
-  roomDescription,
-  withUnknownLast,
-} from "./board.ts";
+import { isUnknownRoom, roomDescription } from "../../services/index.ts";
+import { type CalendarRoom } from "./board.ts";
 
 /**
  * Extra whitespace between the Unknown chip and the other chips
@@ -45,7 +41,7 @@ export function RoomVisibilityControls(
 ): React.JSX.Element {
   return (
     <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap" }}>
-      {withUnknownLast(rooms).map((room) => {
+      {rooms.map((room) => {
         const visible = !hidden.has(room.canonicalName);
         const unknown = isUnknownRoom(room);
         return (

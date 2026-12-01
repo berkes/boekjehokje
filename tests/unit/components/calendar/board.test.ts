@@ -11,25 +11,21 @@ import { OverlapsService } from "../../../../src/services/overlaps/index.ts";
 import {
   applyMovedEvents,
   type BoardEvent,
-  type CalendarResource,
   checkMargin,
   defaultSlotAt,
   EDITABLE_EVENT_BACKGROUND,
   findBooking,
   formatDateTimeLocal,
-  isCalendarResource,
   isInvertedRange,
   isLongBooking,
   LONG_BOOKING_MINUTES,
   MARGIN_MINUTES,
   markConflicts,
   READ_ONLY_EVENT_BACKGROUND,
-  roomDescription,
   toDomTheme,
   toEvents,
   toPreviewEvent,
   toResources,
-  withUnknownLast,
 } from "../../../../src/components/calendar/board.ts";
 
 const overlapsService = new OverlapsService();
@@ -62,7 +58,7 @@ function booking(overrides: Partial<Booking>): Booking {
   };
 }
 
-Deno.test("toResources maps rooms to lanes with short name and description", () => {
+Deno.test("toResources passes the service-shaped rooms through to resource lanes", () => {
   const resources = toResources([
     { canonicalName: "Kletshok 05", shortName: "05 KH", bookings: [] },
   ]);
@@ -71,48 +67,6 @@ Deno.test("toResources maps rooms to lanes with short name and description", () 
     title: "05 KH",
     description: "Kletshok 05",
   }]);
-});
-
-Deno.test("toResources sorts the unknown room last", () => {
-  const resources = toResources([
-    { canonicalName: "Unknown", shortName: "?", bookings: [] },
-    { canonicalName: "Kletshok 05", shortName: "05 KH", bookings: [] },
-  ]);
-  assertEquals(resources.map((r) => r.id), ["Kletshok 05", "Unknown"]);
-});
-
-Deno.test("withUnknownLast moves the unknown room to the end", () => {
-  const rooms = [
-    { canonicalName: "Unknown", shortName: "?", bookings: [] },
-    { canonicalName: "Kletshok 05", shortName: "05 KH", bookings: [] },
-  ];
-  assertEquals(withUnknownLast(rooms).map((r) => r.canonicalName), [
-    "Kletshok 05",
-    "Unknown",
-  ]);
-});
-
-Deno.test("withUnknownLast keeps the order of the known rooms", () => {
-  const rooms = [
-    { canonicalName: "Tuinkamer", shortName: "TK", bookings: [] },
-    { canonicalName: "Kletshok 05", shortName: "05 KH", bookings: [] },
-  ];
-  assertEquals(withUnknownLast(rooms).map((r) => r.canonicalName), [
-    "Tuinkamer",
-    "Kletshok 05",
-  ]);
-});
-
-Deno.test("withUnknownLast does not change the input rooms", () => {
-  const rooms = [
-    { canonicalName: "Unknown", shortName: "?", bookings: [] },
-    { canonicalName: "Kletshok 05", shortName: "05 KH", bookings: [] },
-  ];
-  withUnknownLast(rooms);
-  assertEquals(rooms.map((r) => r.canonicalName), [
-    "Unknown",
-    "Kletshok 05",
-  ]);
 });
 
 Deno.test("toEvents maps bookings to events on the room's resource", () => {
@@ -220,31 +174,6 @@ Deno.test("findBooking returns null for an unknown id", () => {
     ),
     null,
   );
-});
-
-Deno.test("roomDescription explains the unknown room", () => {
-  const description = roomDescription({ canonicalName: "Unknown" });
-  assert(description.length > 0);
-});
-
-Deno.test("roomDescription uses the canonical name for known rooms", () => {
-  assertEquals(
-    roomDescription({ canonicalName: "Kletshok 05" }),
-    "Kletshok 05",
-  );
-});
-
-Deno.test("isCalendarResource accepts resources with a description", () => {
-  const resource: CalendarResource = {
-    id: "05 KH",
-    title: "05 KH",
-    description: "Kletshok 05",
-  };
-  assert(isCalendarResource(resource));
-});
-
-Deno.test("isCalendarResource rejects plain resources", () => {
-  assertEquals(isCalendarResource({ id: "05 KH", title: "05 KH" }), false);
 });
 
 Deno.test("defaultSlotAt without a preceding booking starts at the whole hour and ends five to the next hour (ADR-0006)", () => {

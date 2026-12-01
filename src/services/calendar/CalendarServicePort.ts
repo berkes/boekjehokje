@@ -50,6 +50,22 @@ export interface Room {
 }
 
 /**
+ * A resource lane of the day board: a room with the labels of its column
+ * header. The calendar service layer owns this type and shapes rooms
+ * into it (resources.ts), so the board component can rely on the type
+ * instead of narrowing the board library's generic resources at runtime
+ * (issue #71).
+ */
+export interface CalendarResource {
+  /** Canonical room name; board events reference it via their resourceId */
+  id: string;
+  /** Short name, shown bold in the column header */
+  title: string;
+  /** Full room description, shown as subtitle and tooltip */
+  description: string;
+}
+
+/**
  * The fields of a booking that the serializer needs: the room (canonical
  * name), the booker, the optional contact, and the time range. NewBooking
  * and BookingUpdate both carry them.
