@@ -39,15 +39,15 @@ API instead (`PUT /__admin/files/...` for the response template,
   CORS preflight; the browser preflights the `Authorization` header). The events
   read is a scenario (`calendar-401`): while the scenario is in state
   `Unauthorized`, one request is answered 401 (issue #67); specs flip the state
-  through the admin API (`POST /__admin/scenarios/calendar-401/set-state`) and
-  reset with `POST /__admin/reset`. The Handlebars templates in `__files/`
-  (`calendar-events.hbs` renders the bookings, `calendar-event-written.hbs`
-  echoes a written event back). The bookings transcribe the current-week demo
-  content of `src/services/calendar/DemoCalendarRepositoryAdapter.ts`; dates are
-  not hardcoded but templated relative to the Monday of the week of the day the
-  app requests (`timeMin`, the start of the selected day — the app fetches one
-  day at a time), so day navigation in the UI keeps hitting the same week
-  pattern.
+  through the admin API (`PUT /__admin/scenarios/calendar-401/state` with
+  `{"state": "Unauthorized"}`) and reset with `POST /__admin/scenarios/reset`.
+  The Handlebars templates in `__files/` (`calendar-events.hbs` renders the
+  bookings, `calendar-event-written.hbs` echoes a written event back). The
+  bookings transcribe the current-week demo content of
+  `src/services/calendar/DemoCalendarRepositoryAdapter.ts`; dates are not
+  hardcoded but templated relative to the Monday of the week of the day the app
+  requests (`timeMin`, the start of the selected day — the app fetches one day
+  at a time), so day navigation in the UI keeps hitting the same week pattern.
 - **Fake session** — the `authedPage` fixture seeds the session the
   AuthenticationService restores from localStorage
   (`boekjehokje_authentication`, the seam documented in AGENTS.md). The mocked

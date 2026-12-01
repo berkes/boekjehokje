@@ -69,9 +69,18 @@ async function setScenarioState(
   page: import("@playwright/test").Page,
   state: "Started" | "Unauthorized",
 ): Promise<void> {
-  await page.request.post(
-    `${MOCK_ADMIN}/scenarios/${SCENARIO}/set-state?state=${state}`,
+  const response = await page.request.put(
+    `${MOCK_ADMIN}/scenarios/${SCENARIO}/state`,
+    { data: { state } },
   );
+  expect(response.ok()).toBe(true);
+}
+
+/** Reset all WireMock scenarios to their initial state */
+async function resetScenarios(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  await page.request.post(`${MOCK_ADMIN}/scenarios/reset`);
 }
 
 /**
@@ -141,7 +150,7 @@ test("A 401 from the calendar API without a possible silent refresh ends the ses
     );
   } finally {
     // Leave the scenario in its normal state for the other specs
-    await setScenarioState(authedPage, "Started");
+    await resetScenarios(authedPage);
   }
 });
 
@@ -176,6 +185,6 @@ test("A 401 from the calendar API is recovered silently when the token re-reques
     expect(authorizationOf(requests[0])).toBe(`Bearer ${UNIQUE_TOKEN}`);
   } finally {
     // Leave the scenario in its normal state for the other specs
-    await setScenarioState(authedPage, "Started");
+    await resetScenarios(authedPage);
   }
 });
