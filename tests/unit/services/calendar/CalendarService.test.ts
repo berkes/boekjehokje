@@ -26,6 +26,7 @@ import {
   type NewBooking,
   SessionExpiredError,
 } from "../../../../src/services/calendar/CalendarServicePort.ts";
+import { withUnknownLast } from "../../../../src/services/calendar/resources.ts";
 import type { PermissionServicePort } from "../../../../src/services/permissions/PermissionServicePort.ts";
 import { isSameDay } from "../../../../src/services/clock/index.ts";
 import { RoomsService } from "../../../../src/services/rooms/index.ts";
@@ -341,15 +342,17 @@ Deno.test("getDay groups events per room and routes unmatched ones to Unknown", 
 
   const rooms = await service.getDay(DAY);
 
-  // Every room is served, also without bookings, sorted by canonical name
+  // Every room is served, also without bookings, in display order:
+  // sorted by canonical name, the Unknown room last (issue #72)
   assertEquals(rooms.length, new RoomsService().all().length);
   const byName = new Map(rooms.map((room) => [room.canonicalName, room]));
+  const sortedNames = [...new RoomsService().all()]
+    .map((room) => room.canonicalName)
+    .sort((a, b) => a.localeCompare(b));
   assertEquals(
     rooms.map((room) => room.canonicalName),
-    [...new RoomsService().all()].map((room) => room.canonicalName).sort((
-      a,
-      b,
-    ) => a.localeCompare(b)),
+    withUnknownLast(sortedNames.map((name) => ({ canonicalName: name })))
+      .map((room) => room.canonicalName),
   );
   assertEquals(byName.get("Kletshok 05")?.shortName, "05 KH");
   assertEquals(byName.get("Kletshok 05")?.bookings.map((b) => b.id), [

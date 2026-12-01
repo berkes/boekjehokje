@@ -15,7 +15,6 @@ import {
   type CalendarResource,
   type OverlapsPort,
   toCalendarResources,
-  UNKNOWN_ROOM,
 } from "../../services/index.ts";
 import { freeSlotBlocks } from "./freeSlots.ts";
 
@@ -72,30 +71,14 @@ export interface CalendarRoom {
 }
 
 /**
- * Whether this is the special Unknown room
- */
-export function isUnknownRoom(room: { canonicalName: string }): boolean {
-  return room.canonicalName === UNKNOWN_ROOM;
-}
-
-/**
- * Rooms in display order: the Unknown room always last
- */
-export function withUnknownLast(rooms: CalendarRoom[]): CalendarRoom[] {
-  return [...rooms].sort((a, b) =>
-    isUnknownRoom(a) ? 1 : isUnknownRoom(b) ? -1 : 0
-  );
-}
-
-/**
- * Map rooms to resource timeline lanes, with Unknown always last.
- * The header shows the short name in bold with the full description
- * (canonical name) as subtitle and tooltip.
- *
- * TODO (#72): service should handle the correct sorting and the resource casting
+ * Map rooms to resource timeline lanes. The rooms arrive in display order
+ * from the calendar service (Unknown last, issue #72), so this is a
+ * pass-through to the service-layer shaping: the header shows the short
+ * name in bold with the full description (canonical name) as subtitle
+ * and tooltip.
  */
 export function toResources(rooms: CalendarRoom[]): CalendarResource[] {
-  return toCalendarResources(withUnknownLast(rooms));
+  return toCalendarResources(rooms);
 }
 
 /**
