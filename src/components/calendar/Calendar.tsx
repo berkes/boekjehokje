@@ -20,7 +20,13 @@ import Stack from "@mui/material/Stack";
 import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useCalendar } from "../../hooks/useCalendar.ts";
 import { usePendingActions } from "../../hooks/usePendingActions.ts";
 import { useClock, useOverlapsService } from "../../hooks/useServices.ts";
@@ -30,6 +36,7 @@ import {
   type BookingUpdate,
   isSameDay,
   type NewBooking,
+  startOfDay,
 } from "../../services/index.ts";
 import { PendingActionToasts } from "../PendingActionToasts.tsx";
 import { BookingForm } from "./BookingForm.tsx";
@@ -54,12 +61,15 @@ import {
   FREE_SLOT_PREVIEW_BORDER,
   FREE_SLOT_SELECTED_BACKGROUND,
   FREE_SLOT_SELECTED_BORDER,
+  HOUR_HEIGHT_PX,
   isCalendarResource,
   markConflicts,
   type MovedEvent,
   READ_ONLY_EVENT_BACKGROUND,
   READ_ONLY_EVENT_BORDER,
   scrollWindowToHour,
+  sweptRange,
+  timeAtLaneY,
   toDomTheme,
   toEvents,
   toFreeSlotEvents,
@@ -279,6 +289,22 @@ export function Calendar(
   const [moved, setMoved] = useState<ReadonlyMap<string, MovedEvent>>(
     () => new Map(),
   );
+  /**
+   * The swept range while the user drags a new booking on an empty lane
+   * (issue #49): previewed as a block on the board, marked red by
+   * markConflicts when it overlaps an existing booking of the room
+   */
+  const [dragPreview, setDragPreview] = useState<
+    {
+      room: string;
+      start: Date;
+      end: Date;
+    } | null
+  >(null);
+  /** Where the current create-drag started (room, lane top, time) */
+  const dragStart = useRef<{ room: string; laneTop: number; at: Date } | null>(
+    null,
+  );
 
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
@@ -329,6 +355,14 @@ export function Calendar(
     ? sidebarState.booking.id
     : undefined;
 
+  const dragPreviewEvent = useMemo(
+    () =>
+      dragPreview === null
+        ? null
+        : toPreviewEvent(dragPreview, visibleRooms, selectedSlot),
+    [dragPreview, visibleRooms, selectedSlot],
+  );
+
   const events = useMemo(
     () =>
       markConflicts(
@@ -341,6 +375,7 @@ export function Calendar(
             selectedSlot,
           ).map((event) => ({ ...event, disabled: formOpen })),
           ...(previewEvent ? [previewEvent] : []),
+          ...(dragPreviewEvent ? [dragPreviewEvent] : []),
         ],
         rooms,
         overlaps,
@@ -353,12 +388,59 @@ export function Calendar(
       selectedDate,
       selectedSlot,
       previewEvent,
+      dragPreviewEvent,
       formOpen,
       editedBookingId,
       clock,
       overlaps,
     ],
   );
+
+  /**
+   * Live conflict feedback while dragging a new range (issue #49):
+   * super-calendar's ResourceTimeline has no selecting callback, so the
+   * swept range is tracked here on pointer events and previewed as a
+   * block; markConflicts paints it red on overlap. Never blocks: the
+   * drag ends in the booking form as before.
+   */
+  const onBoardPointerDown = useCallback(
+    (event: React.PointerEvent): void => {
+      if (formOpen) return;
+      // Presses on a booking bar or free-slot block are not create-drags
+      if ((event.target as HTMLElement).closest("button")) return;
+      const lane = (event.target as HTMLElement).closest("[data-resource-id]");
+      if (!lane) return;
+      const room = lane.getAttribute("data-resource-id");
+      if (!room) return;
+      const rect = lane.getBoundingClientRect();
+      const dayStart = startOfDay(selectedDate);
+      const at = timeAtLaneY(rect.top, event.clientY, dayStart, HOUR_HEIGHT_PX);
+      dragStart.current = { room, laneTop: rect.top, at };
+      setDragPreview({ room, start: at, end: at });
+    },
+    [formOpen, selectedDate],
+  );
+
+  const onBoardPointerMove = useCallback(
+    (event: React.PointerEvent): void => {
+      const start = dragStart.current;
+      if (!start) return;
+      const at = timeAtLaneY(
+        start.laneTop,
+        event.clientY,
+        startOfDay(selectedDate),
+        HOUR_HEIGHT_PX,
+      );
+      const range = sweptRange(start.at, at);
+      setDragPreview({ room: start.room, start: range.start, end: range.end });
+    },
+    [selectedDate],
+  );
+
+  const endDragPreview = useCallback((): void => {
+    dragStart.current = null;
+    setDragPreview(null);
+  }, []);
 
   /**
    * Open the sidebar with the booking belonging to the pressed event
@@ -627,23 +709,30 @@ export function Calendar(
         roomHidden={hidden}
         onToggleRoom={toggleRoom}
       />
-      <ResourceTimeline<BoardEventMeta>
-        orientation="vertical"
-        date={selectedDate}
-        businessHours={BUSINESS_HOURS}
-        resources={resources}
-        events={events}
-        theme={domTheme}
-        style={BOARD_STYLE}
-        styles={boardSlotStyles}
-        showNowIndicator
-        renderEvent={BoardEventBar}
-        renderResourceHeader={renderResourceHeader}
-        onPressEvent={onPressBoardEvent}
-        onDragEvent={onDragEvent}
-        onPressCell={onPressCell}
-        onCreateEvent={onCreateEvent}
-      />
+      <Box
+        onPointerDown={onBoardPointerDown}
+        onPointerMove={onBoardPointerMove}
+        onPointerUp={endDragPreview}
+        onPointerCancel={endDragPreview}
+      >
+        <ResourceTimeline<BoardEventMeta>
+          orientation="vertical"
+          date={selectedDate}
+          businessHours={BUSINESS_HOURS}
+          resources={resources}
+          events={events}
+          theme={domTheme}
+          style={BOARD_STYLE}
+          styles={boardSlotStyles}
+          showNowIndicator
+          renderEvent={BoardEventBar}
+          renderResourceHeader={renderResourceHeader}
+          onPressEvent={onPressBoardEvent}
+          onDragEvent={onDragEvent}
+          onPressCell={onPressCell}
+          onCreateEvent={onCreateEvent}
+        />
+      </Box>
     </React.Fragment>
   );
 

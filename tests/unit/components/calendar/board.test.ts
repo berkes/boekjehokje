@@ -25,6 +25,8 @@ import {
   markConflicts,
   READ_ONLY_EVENT_BACKGROUND,
   roomDescription,
+  sweptRange,
+  timeAtLaneY,
   toDomTheme,
   toEvents,
   toPreviewEvent,
@@ -571,6 +573,28 @@ Deno.test("isLongBooking flags ranges longer than 3 hours", () => {
     isLongBooking(new Date(2026, 9, 28, 13, 5), new Date(2026, 9, 28, 16, 6)),
     true,
   );
+});
+
+Deno.test("timeAtLaneY maps a viewport y onto the lane's time axis (issue #49)", () => {
+  const dayStart = new Date(2026, 9, 28, 0, 0);
+  // the lane's top is the day's start (00:00); 48px per hour
+  assertEquals(timeAtLaneY(100, 100, dayStart), dayStart);
+  assertEquals(
+    timeAtLaneY(100, 100 + 11 * 48, dayStart),
+    new Date(2026, 9, 28, 11, 0),
+  );
+  // half an hour further down the lane
+  assertEquals(
+    timeAtLaneY(100, 100 + 11.5 * 48, dayStart),
+    new Date(2026, 9, 28, 11, 30),
+  );
+});
+
+Deno.test("sweptRange normalizes the drag direction (issue #49)", () => {
+  const a = new Date(2026, 9, 28, 12, 0);
+  const b = new Date(2026, 9, 28, 14, 0);
+  assertEquals(sweptRange(a, b), { start: a, end: b });
+  assertEquals(sweptRange(b, a), { start: a, end: b }, "dragging upwards");
 });
 
 Deno.test("isInvertedRange flags a Van that is not before Tot", () => {
