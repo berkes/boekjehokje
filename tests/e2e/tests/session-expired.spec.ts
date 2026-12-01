@@ -91,7 +91,7 @@ async function resetScenarios(
 async function resetJournal(
   page: import("@playwright/test").Page,
 ): Promise<void> {
-  await page.request.post(`${MOCK_ADMIN}/requests/reset`);
+  await page.request.delete(`${MOCK_ADMIN}/requests`);
 }
 
 /**
@@ -188,15 +188,16 @@ test("A 401 from the calendar API is recovered silently when the token re-reques
     ).toHaveCount(0);
     // First call with the seeded token (401), the retry with the refreshed
     // one (the board may also reload once more in dev StrictMode, with the
-    // seeded token — so assert that both tokens were sent, in this order)
+    // seeded token — the journal order is not guaranteed, so assert that
+    // both tokens were sent: a refreshed token can only follow a 401 on
+    // the seeded one)
     await expect
       .poll(async () =>
         (await ownEventRequests(authedPage)).map(authorizationOf)
       )
       .toContain("Bearer e2e-refreshed-access-token");
-    const requests = await ownEventRequests(authedPage);
-    const auths = requests.map(authorizationOf);
-    expect(authorizationOf(requests[0]), `journal auths: ${auths}`).toBe(
+    const auths = (await ownEventRequests(authedPage)).map(authorizationOf);
+    expect(auths, `journal auths: ${auths}`).toContain(
       `Bearer ${UNIQUE_TOKEN}`,
     );
   } finally {
