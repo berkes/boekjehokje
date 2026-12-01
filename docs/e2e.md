@@ -36,8 +36,12 @@ API instead (`PUT /__admin/files/...` for the response template,
   `http://localhost:8081`.
 - **WireMock stubs** — `tests/e2e/wiremock/` holds the mappings (calendar events
   read plus the event write operations POST/PATCH/DELETE, the People API, and a
-  CORS preflight; the browser preflights the `Authorization` header) and the
-  Handlebars templates in `__files/` (`calendar-events.hbs` renders the
+  CORS preflight; the browser preflights the `Authorization` header). The events
+  read is a scenario (`calendar-401`): while the scenario is in state
+  `Unauthorized`, one request is answered 401 (issue #67); specs flip the state
+  through the admin API (`PUT /__admin/scenarios/calendar-401/state` with
+  `{"state": "Unauthorized"}`) and reset with `POST /__admin/scenarios/reset`.
+  The Handlebars templates in `__files/` (`calendar-events.hbs` renders the
   bookings, `calendar-event-written.hbs` echoes a written event back). The
   bookings transcribe the current-week demo content of
   `src/services/calendar/DemoCalendarRepositoryAdapter.ts`; dates are not
