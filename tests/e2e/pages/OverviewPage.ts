@@ -523,6 +523,33 @@ export class OverviewPage {
   }
 
   /**
+   * Drag a booking's bar to a time ("HH:mm") in a room's lane — the same
+   * room for a time move, another room for a room move (issue #40). The
+   * bar is grabbed near its top edge, so the drop point becomes the new
+   * start and the booking keeps its duration.
+   */
+  async dragBookingTo(
+    booking: string,
+    room: string,
+    at: string,
+  ): Promise<this> {
+    // Scroll the target time into view first, so the bar and the drop
+    // point are measured in the same scroll state (slotPoint scrolls the
+    // window; a bar box measured before it would be stale)
+    const target = await this.slotPoint(room, at);
+    const bar = this.bookingBar(booking);
+    const barBox = await bar.boundingBox();
+    if (!barBox) {
+      throw new Error(`Booking bar not found on the board: ${booking}`);
+    }
+    await this.page.mouse.move(barBox.x + barBox.width / 2, barBox.y + 2);
+    await this.page.mouse.down();
+    await this.page.mouse.move(target.x, target.y, { steps: 10 });
+    await this.page.mouse.up();
+    return this;
+  }
+
+  /**
    * Assert the create booking form is open with the given pre-filled values.
    */
   async assertBookingFormIsOpen(values: BookingFormValues): Promise<void> {

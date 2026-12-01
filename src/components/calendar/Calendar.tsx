@@ -101,7 +101,7 @@ export interface CalendarProps {
   onSelectDate: (date: Date) => void;
   /** Queue a new booking as a pending action with undo (#36, form of #15) */
   onCreateBooking: (booking: NewBooking) => void;
-  /** Queue the booking's update as a pending action with undo (#36, write of #14) */
+  /** Queue the booking's update as a pending action with undo (#36, write of #14; also the persisted drag-to-move, #40) */
   onUpdateBooking: (booking: BookingUpdate) => void;
   /** Queue the booking's delete as a pending action with undo (#36) */
   onDeleteBooking: (booking: Booking) => void;
@@ -497,8 +497,14 @@ export function Calendar(
 
   /**
    * Own bookings can be moved and resized on the board, others snap back.
-   * The change is applied locally only for now; the drop lane retargets
-   * the room, the basis for cross-room moves.
+   * The drop is applied locally right away (the board previews the move)
+   * and queued as an update through the pending actions, so the move is
+   * written to the calendar source via updateBooking and can be undone
+   * meanwhile (issue #40, on the write path of #14/#36). The drop lane
+   * retargets the room, so cross-room moves persist too. When the write
+   * settles — performed or failed — the board reloads and the local move
+   * is discarded, so a failed write rolls the board back to the fetched
+   * state while the failed toast surfaces the error.
    */
   const onDragEvent = (
     event: BoardEvent,
@@ -507,11 +513,21 @@ export function Calendar(
     resource: Resource,
   ): void | boolean => {
     if (event.freeSlot || !event.booking || !event.editable) return false;
+    const booking = event.booking;
     setMoved((prev) => {
       const next = new Map(prev);
-      next.set(event.booking!.id, { start, end, resourceId: resource.id });
+      next.set(booking.id, { start, end, resourceId: resource.id });
       return next;
     });
+    onUpdateBooking({
+      id: booking.id,
+      room: resource.id,
+      booker: booking.booker ?? "",
+      contact: booking.contact ?? "",
+      start,
+      end,
+    });
+    return true;
   };
 
   /**
