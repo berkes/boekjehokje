@@ -27,6 +27,7 @@ export type {
   Booking,
   BookingEventSource,
   BookingUpdate,
+  CalendarResource,
   CalendarServicePort,
   DayRange,
   NewBooking,
@@ -36,6 +37,7 @@ export {
   getDayRange,
   SessionExpiredError,
 } from "./calendar/CalendarServicePort.ts";
+export { roomDescription, toCalendarResources } from "./calendar/resources.ts";
 export type {
   CalendarEventRepositoryPort,
   EventDraft,

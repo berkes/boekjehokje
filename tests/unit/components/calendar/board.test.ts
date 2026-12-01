@@ -11,20 +11,17 @@ import { OverlapsService } from "../../../../src/services/overlaps/index.ts";
 import {
   applyMovedEvents,
   type BoardEvent,
-  type CalendarResource,
   checkMargin,
   defaultSlotAt,
   EDITABLE_EVENT_BACKGROUND,
   findBooking,
   formatDateTimeLocal,
-  isCalendarResource,
   isInvertedRange,
   isLongBooking,
   LONG_BOOKING_MINUTES,
   MARGIN_MINUTES,
   markConflicts,
   READ_ONLY_EVENT_BACKGROUND,
-  roomDescription,
   toDomTheme,
   toEvents,
   toPreviewEvent,
@@ -219,31 +216,6 @@ Deno.test("findBooking returns null for an unknown id", () => {
     ),
     null,
   );
-});
-
-Deno.test("roomDescription explains the unknown room", () => {
-  const description = roomDescription({ canonicalName: "Unknown" });
-  assert(description.length > 0);
-});
-
-Deno.test("roomDescription uses the canonical name for known rooms", () => {
-  assertEquals(
-    roomDescription({ canonicalName: "Kletshok 05" }),
-    "Kletshok 05",
-  );
-});
-
-Deno.test("isCalendarResource accepts resources with a description", () => {
-  const resource: CalendarResource = {
-    id: "05 KH",
-    title: "05 KH",
-    description: "Kletshok 05",
-  };
-  assert(isCalendarResource(resource));
-});
-
-Deno.test("isCalendarResource rejects plain resources", () => {
-  assertEquals(isCalendarResource({ id: "05 KH", title: "05 KH" }), false);
 });
 
 Deno.test("defaultSlotAt without a preceding booking starts at the whole hour and ends five to the next hour (ADR-0006)", () => {

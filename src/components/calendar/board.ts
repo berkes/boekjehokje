@@ -9,38 +9,17 @@
  * Pure functions only, so they are unit-testable without rendering the
  * third-party component.
  */
-import type {
-  CalendarEvent,
-  DomCalendarTheme,
-  Resource,
-} from "@super-calendar/dom";
+import type { CalendarEvent, DomCalendarTheme } from "@super-calendar/dom";
 import {
   type Booking,
+  type CalendarResource,
   type OverlapsPort,
+  toCalendarResources,
   UNKNOWN_ROOM,
-  UNKNOWN_ROOM_DESCRIPTION,
 } from "../../services/index.ts";
 import { freeSlotBlocks } from "./freeSlots.ts";
 
-/**
- * A resource lane on the board: a room, with the description for the
- * column header
- */
-export interface CalendarResource extends Resource {
-  /** Full room description, shown as header subtitle and tooltip */
-  description: string;
-}
-
-/**
- * Whether the library handed us back one of our own resources, which
- * carries the room description
- */
-export function isCalendarResource(
-  resource: Resource,
-): resource is CalendarResource {
-  return "description" in resource &&
-    typeof resource.description === "string";
-}
+export type { CalendarResource } from "../../services/index.ts";
 
 /**
  * Extra fields every board event carries next to start/end/title.
@@ -100,13 +79,6 @@ export function isUnknownRoom(room: { canonicalName: string }): boolean {
 }
 
 /**
- * Long description of a room, shown as tooltip
- */
-export function roomDescription(room: { canonicalName: string }): string {
-  return isUnknownRoom(room) ? UNKNOWN_ROOM_DESCRIPTION : room.canonicalName;
-}
-
-/**
  * Rooms in display order: the Unknown room always last
  */
 export function withUnknownLast(rooms: CalendarRoom[]): CalendarRoom[] {
@@ -123,11 +95,7 @@ export function withUnknownLast(rooms: CalendarRoom[]): CalendarRoom[] {
  * TODO (#72): service should handle the correct sorting and the resource casting
  */
 export function toResources(rooms: CalendarRoom[]): CalendarResource[] {
-  return withUnknownLast(rooms).map((room) => ({
-    id: room.canonicalName,
-    title: room.shortName,
-    description: roomDescription(room),
-  }));
+  return toCalendarResources(withUnknownLast(rooms));
 }
 
 /**

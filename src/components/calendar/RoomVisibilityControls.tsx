@@ -13,12 +13,8 @@ import { HelpOutlined } from "@mui/icons-material";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import React from "react";
-import {
-  type CalendarRoom,
-  isUnknownRoom,
-  roomDescription,
-  withUnknownLast,
-} from "./board.ts";
+import { roomDescription } from "../../services/index.ts";
+import { type CalendarRoom, isUnknownRoom, withUnknownLast } from "./board.ts";
 
 /**
  * Extra whitespace between the Unknown chip and the other chips
