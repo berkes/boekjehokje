@@ -81,6 +81,23 @@ Deno.test("findMention finds the first room mention in a text", () => {
   assertEquals(service.findMention("geen ruimte hier"), null);
 });
 
+Deno.test("the Tuinkamer is marked restricted, the other rooms are not (issue #43)", () => {
+  const service = makeService();
+
+  assertEquals(
+    service.all().find((room) => room.canonicalName === "Tuinkamer")
+      ?.restricted,
+    true,
+    "the Tuinkamer is restricted to the Digitale Werkplaats",
+  );
+  assert(
+    service.bookable()
+      .filter((room) => room.canonicalName !== "Tuinkamer")
+      .every((room) => room.restricted !== true),
+    "no other bookable room is restricted",
+  );
+});
+
 Deno.test("Workshopruimte is no longer a known room", () => {
   const service = makeService();
 

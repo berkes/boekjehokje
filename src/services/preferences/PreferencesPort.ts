@@ -28,4 +28,11 @@ export interface PreferencesPort {
   getHiddenRooms(): ReadonlySet<string> | null;
   /** Store the set of hidden room columns */
   saveHiddenRooms(hidden: ReadonlySet<string>): void;
+  /**
+   * Whether the user declared themselves a member of the Digitale
+   * Werkplaats (issue #43) — self-declared, never verified. Default off
+   */
+  getInDigitaleWerkplaats(): boolean;
+  /** Store the Digitale Werkplaats membership declaration */
+  saveInDigitaleWerkplaats(inDigitaleWerkplaats: boolean): void;
 }

@@ -98,6 +98,8 @@ const ROOM_CONFIGS: RoomDefinition[] = [
   {
     canonicalName: "Tuinkamer",
     shortName: "TK",
+    // Restricted to the Digitale Werkplaats; the form warns others (#43)
+    restricted: true,
     aliases: [
       "tuinkamer",
       "tuinkamer 06",

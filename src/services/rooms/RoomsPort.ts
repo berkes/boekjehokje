@@ -24,6 +24,12 @@ export interface RoomDefinition {
   canonicalName: string;
   shortName: string;
   aliases: string[];
+  /**
+   * Whether the room is restricted: meant for a specific group of members
+   * (the Tuinkamer for the Digitale Werkplaats, issue #43). Booking it is
+   * never blocked, but the form warns users outside the group
+   */
+  restricted?: boolean;
 }
 
 /**
