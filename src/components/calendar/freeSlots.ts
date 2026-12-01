@@ -5,15 +5,17 @@
  * ADR-0006: blocks that follow a booking start five minutes after its end,
  * blocks that precede a booking end five minutes before its start, and a
  * free range spanning multiple hours is presented as multiple blocks.
- * Blocks only exist within business hours.
+ * Blocks cover the whole day (issue #61): bookable slots exist outside
+ * business hours too — the business-hours window below is only the
+ * board's highlight, not the bookable range.
  *
  * Pure functions, so they are unit-testable without rendering the board.
  */
 import { MARGIN_MINUTES } from "./board.ts";
 
 /**
- * Business hours of the makersplaats: free-slot blocks only exist within
- * this window of the day
+ * Business hours of the makersplaats: highlighted on the board, but NOT
+ * the limit of bookable slots (issue #61)
  */
 export const BUSINESS_START_HOUR = 8;
 export const BUSINESS_END_HOUR = 18;
@@ -41,13 +43,19 @@ export interface BookedRange {
 }
 
 /**
- * The business-hours window of the given day
+ * The slot window of the given day: [startHour, endHour) of that day.
+ * Defaults to the whole day (00:00-24:00, issue #61); the window is a
+ * parameter so per-room opening hours can pass their own later
  */
-export function businessHoursWindow(day: Date): { start: Date; end: Date } {
+export function dayWindow(
+  day: Date,
+  startHour = 0,
+  endHour = 24,
+): { start: Date; end: Date } {
   const start = new Date(day);
-  start.setHours(BUSINESS_START_HOUR, 0, 0, 0);
+  start.setHours(startHour, 0, 0, 0);
   const end = new Date(day);
-  end.setHours(BUSINESS_END_HOUR, 0, 0, 0);
+  end.setHours(endHour, 0, 0, 0);
   return { start, end };
 }
 
@@ -65,20 +73,20 @@ function emitBlocks(from: number, to: number, out: FreeSlot[]): void {
 }
 
 /**
- * The bookable free-slot blocks of a room on the given day, within
- * business hours and with a five-minute margin around every booking
- * (ADR-0006). Blocks that end at or before `now` are past slots and do
- * not render
+ * The bookable free-slot blocks of a room on the given day, within the
+ * given window (the whole day by default, issue #61) and with a
+ * five-minute margin around every booking (ADR-0006). Blocks that end
+ * at or before `now` are past slots and do not render
  */
 export function freeSlotBlocks(
   bookings: ReadonlyArray<BookedRange>,
   day: Date,
   now: Date,
+  window: { start: Date; end: Date } = dayWindow(day),
 ): FreeSlot[] {
-  const window = businessHoursWindow(day);
   const marginMs = MARGIN_MINUTES * 60_000;
 
-  // Clip bookings to the business-hours window, merge overlaps, sort
+  // Clip bookings to the slot window, merge overlaps, sort
   const clipped = bookings
     .map((b) => ({
       start: Math.max(b.start.getTime(), window.start.getTime()),
@@ -97,7 +105,8 @@ export function freeSlotBlocks(
   }
 
   // Walk the window; every gap between bookings is a free interval with a
-  // five-minute margin on the booking side
+  // five-minute margin on the booking side (the margin stays in effect at
+  // any hour, ADR-0006)
   const out: FreeSlot[] = [];
   let cursor = window.start.getTime();
   for (const b of merged) {
