@@ -200,6 +200,14 @@ sequenceDiagram
   end
 ```
 
+A 403 from the calendar source is different: the stored session lacks the
+`calendar.events` scope (sessions from before issue #14 only carry the read-only
+scope, so every write is rejected with 403). A silent token re-request cannot
+grant a missing scope, so the calendar service throws
+`MissingCalendarScopeError` right away — on writes (shown as a failed pending
+action) and on loads alike — and the UI prompts the user to log in again through
+the regular login flow, which re-requests the scope (issue #37).
+
 ## Sequence: how a booking is created
 
 The write is queued on the pending actions service first (see the undo sequence

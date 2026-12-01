@@ -28,6 +28,7 @@ import {
   type CalendarServicePort,
   type DayRange,
   getDayRange,
+  MissingCalendarScopeError,
   type NewBooking,
   type Room,
   SessionExpiredError,
@@ -186,6 +187,12 @@ export class CalendarService implements CalendarServicePort {
    * the retry is rejected again — the session has expired and a
    * SessionExpiredError is thrown, so callers never see the raw API error
    * (issue #23).
+   *
+   * A 403 means the stored session lacks the required calendar scope
+   * (sessions from before issue #14 only carry the read-only scope, so
+   * every write is rejected): a silent token re-request cannot grant the
+   * missing scope, so a MissingCalendarScopeError is thrown right away and
+   * callers prompt the user to log in again (issue #37).
    */
   private async withFreshSession<T>(
     operation: () => Promise<T>,
@@ -193,6 +200,10 @@ export class CalendarService implements CalendarServicePort {
     try {
       return await operation();
     } catch (error) {
+      if (error instanceof CalendarApiError && error.statusCode === 403) {
+        throw new MissingCalendarScopeError();
+      }
+
       if (!(error instanceof CalendarApiError && error.statusCode === 401)) {
         throw error;
       }
@@ -204,6 +215,12 @@ export class CalendarService implements CalendarServicePort {
       try {
         return await operation();
       } catch (retryError) {
+        if (
+          retryError instanceof CalendarApiError &&
+          retryError.statusCode === 403
+        ) {
+          throw new MissingCalendarScopeError();
+        }
         if (
           retryError instanceof CalendarApiError &&
           retryError.statusCode === 401
