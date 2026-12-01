@@ -21,6 +21,7 @@ function booking(overrides: Partial<Booking>): Booking {
     htmlLink: null,
     room: "Kletshok 03",
     booker: "Willem",
+    contact: null,
     editable: false,
     details: {
       originalName: "03 KH | Willem",

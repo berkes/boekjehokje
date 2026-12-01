@@ -30,6 +30,7 @@ export function storedEvent(
     id,
     uid: `${id}@example.com`,
     summary,
+    description: null,
     htmlLink: null,
     creatorEmail: "boeker@example.com",
     start,

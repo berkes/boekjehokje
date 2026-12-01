@@ -26,6 +26,8 @@ export interface Booking {
   htmlLink: string | null;
   room: string;
   booker: string | null;
+  /** The booker's contact, read back from the event's description; null when the event has none (issue #39) */
+  contact: string | null;
   /**
    * Whether the user the calendar is served for may edit this booking
    */

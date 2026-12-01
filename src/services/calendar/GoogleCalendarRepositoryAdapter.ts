@@ -29,6 +29,8 @@ interface GoogleCalendarEvent {
   id: string;
   uid: string;
   summary: string;
+  /** The event's description text, if the API provides one */
+  description?: string;
   /** Link to the event in the Google Calendar web UI, if the API provides one */
   htmlLink?: string;
   creator: {
@@ -110,6 +112,7 @@ function toStoredEvent(event: GoogleCalendarEvent): StoredEvent {
     id: event.id,
     uid: event.uid || "",
     summary: event.summary,
+    description: event.description ?? null,
     htmlLink: event.htmlLink ?? null,
     creatorEmail: event.creator.email || "onbekend",
     start: parseGoogleDate(event.start),
@@ -143,6 +146,7 @@ function parseGoogleEvent(item: unknown): GoogleCalendarEvent | null {
     id?: string;
     uid?: string;
     summary?: string;
+    description?: string;
     htmlLink?: string;
     creator?: { email?: string };
     start?: { dateTime?: string; date?: string };
@@ -159,6 +163,7 @@ function parseGoogleEvent(item: unknown): GoogleCalendarEvent | null {
     id: event.id,
     uid: event.uid || "",
     summary: event.summary,
+    description: event.description,
     htmlLink: event.htmlLink,
     creator: event.creator || {},
     start: event.start || {},

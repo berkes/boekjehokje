@@ -47,6 +47,8 @@ export interface StoredEvent {
   id: string;
   uid: string;
   summary: string;
+  /** The event's description text, null when the source has none (the standardized event format stores the booker's contact here, issue #39) */
+  description: string | null;
   /** Link to the event in the calendar source's web UI, null when the source has none */
   htmlLink: string | null;
   /** Email of the event's creator */

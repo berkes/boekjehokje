@@ -204,6 +204,37 @@ Deno.test("getDay keeps the event's htmlLink on the booking, null when the sourc
   );
 });
 
+Deno.test("getDay exposes the event description as the booking's contact, null when the event has none", async () => {
+  const { service } = makeService([
+    storedEvent(
+      "event-1",
+      "05 kletshok - Peter",
+      at(6, "10:00"),
+      at(6, "11:00"),
+      { description: "peter@example.com" },
+    ),
+    storedEvent(
+      "event-2",
+      "Stilteruimte - Sanne",
+      at(6, "12:00"),
+      at(6, "13:00"),
+    ),
+  ]);
+
+  const rooms = await service.getDay(DAY);
+  const bookings = rooms.flatMap((room) => room.bookings);
+
+  assertEquals(
+    bookings.find((booking) => booking.id === "event-1")?.contact,
+    "peter@example.com",
+  );
+  assertEquals(
+    bookings.find((booking) => booking.id === "event-2")?.contact,
+    null,
+    "an event without description yields null on the booking",
+  );
+});
+
 Deno.test("getDay skips events on the ignore list", async () => {
   const { service } = makeService([
     storedEvent(
