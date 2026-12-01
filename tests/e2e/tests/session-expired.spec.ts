@@ -85,6 +85,16 @@ async function resetScenarios(
 }
 
 /**
+ * Clear the WireMock request journal, so a test only sees its own requests
+ * (parallel specs share the mock; nothing else reads the journal)
+ */
+async function resetJournal(
+  page: import("@playwright/test").Page,
+): Promise<void> {
+  await page.request.post(`${MOCK_ADMIN}/requests/reset`);
+}
+
+/**
  * Seed the fake session with this spec's unique access token (on top of the
  * fixture's session) and stub the silent access-token re-request through
  * the e2e seam
@@ -131,6 +141,7 @@ async function seedSessionWithUniqueToken(
 test("A 401 from the calendar API without a possible silent refresh ends the session with a Dutch message", async ({ authedPage }) => {
   await seedSessionWithUniqueToken(authedPage, "fail");
   await setScenarioState(authedPage, "Unauthorized");
+  await resetJournal(authedPage);
 
   try {
     await authedPage.goto("/");
@@ -166,6 +177,7 @@ test("A 401 from the calendar API without a possible silent refresh ends the ses
 test("A 401 from the calendar API is recovered silently when the token re-request succeeds", async ({ authedPage }) => {
   await seedSessionWithUniqueToken(authedPage, "succeed");
   await setScenarioState(authedPage, "Unauthorized");
+  await resetJournal(authedPage);
 
   try {
     const overview = await new OverviewPage(authedPage).goto();
@@ -183,7 +195,10 @@ test("A 401 from the calendar API is recovered silently when the token re-reques
       )
       .toContain("Bearer e2e-refreshed-access-token");
     const requests = await ownEventRequests(authedPage);
-    expect(authorizationOf(requests[0])).toBe(`Bearer ${UNIQUE_TOKEN}`);
+    const auths = requests.map(authorizationOf);
+    expect(authorizationOf(requests[0]), `journal auths: ${auths}`).toBe(
+      `Bearer ${UNIQUE_TOKEN}`,
+    );
   } finally {
     // Leave the scenario in its normal state for the other specs
     await resetScenarios(authedPage);
