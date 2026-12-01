@@ -78,8 +78,28 @@ export function useGoogleLoginFlow(): GoogleLoginFlow {
     () => ({
       initiateLogin: () => run(),
       // An empty prompt asks the token client for a token without any UI;
-      // it only succeeds while the user's Google session is still active
-      requestAccessToken: () => run({ prompt: "" }),
+      // it only succeeds while the user's Google session is still active.
+      // E2E seam (issue #67): the GIS token client cannot be pointed at the
+      // WireMock mock, so tests stub the silent re-request through this
+      // localStorage flag — "fail" as when the user's Google session is
+      // gone, "succeed" as when it is still active
+      requestAccessToken: () => {
+        const e2eRefresh = globalThis.localStorage?.getItem(
+          "boekjehokje_e2e_refresh",
+        );
+        if (e2eRefresh === "fail") {
+          return Promise.reject(
+            new Error("no active Google session (e2e stub)"),
+          );
+        }
+        if (e2eRefresh === "succeed") {
+          return Promise.resolve({
+            access_token: "e2e-refreshed-access-token",
+            expires_in: 3600,
+          });
+        }
+        return run({ prompt: "" });
+      },
     }),
     [run],
   );
