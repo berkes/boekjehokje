@@ -68,6 +68,7 @@ import {
   toPreviewEvent,
   toResources,
 } from "./board.ts";
+import { BUSINESS_END_HOUR, BUSINESS_START_HOUR } from "./freeSlots.ts";
 
 /**
  * Root style of the board: it grows to its full content height and does
@@ -87,9 +88,13 @@ const BOARD_STYLE: React.CSSProperties = {
 const MOBILE_GUTTER_WIDTH = 44;
 
 /**
- * Business Hours
+ * Business hours, highlighted on the board — not the limit of bookable
+ * slots (those cover the whole day, issue #61)
  */
-const BUSINESS_HOURS = () => ({ start: 8, end: 18 });
+const BUSINESS_HOURS = () => ({
+  start: BUSINESS_START_HOUR,
+  end: BUSINESS_END_HOUR,
+});
 
 /**
  * Props for Calendar component
