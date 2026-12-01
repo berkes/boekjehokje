@@ -2,7 +2,7 @@
  * Calendar toolbar
  *
  * Date navigation for the calendar view: previous/today/next and
- * quick navigation to the working days of the current week.
+ * quick navigation to the working days of the selected week (issue #62).
  * Works with plain Date objects only; no third-party date library.
  *
  * The navigation is a collapsible block (review of #63): a header row
@@ -84,7 +84,10 @@ export function CalendarToolbar(
   }: CalendarToolbarProps,
 ): React.JSX.Element {
   const now = clock.now();
-  const weekDays = weekdayOptions(startOfWeek(now));
+  // The quick day buttons show the week of the selected day, not of today
+  // (issue #62): after moving to another week with < and >, the buttons
+  // stay in that week
+  const weekDays = weekdayOptions(startOfWeek(selectedDate));
   const isPastDay = (day: Date): boolean =>
     day.getTime() < now.getTime() &&
     !isSameDay(day, now);
