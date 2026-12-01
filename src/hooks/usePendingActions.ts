@@ -13,6 +13,7 @@ import type {
   Booking,
   BookingUpdate,
   NewBooking,
+  PendingAction,
   PendingActionEvent,
 } from "../services/index.ts";
 import { usePendingActionsService } from "./useServices.ts";
@@ -46,12 +47,12 @@ export interface ActionToast {
  * Return type for the usePendingActions hook
  */
 export interface UsePendingActionsReturn {
-  /** Queue a create; it is written after the delay, unless undone */
-  queueCreate: (booking: NewBooking) => void;
-  /** Queue an update; it is written after the delay, unless undone */
-  queueUpdate: (booking: BookingUpdate) => void;
-  /** Queue a delete; it is written after the delay, unless undone */
-  queueDelete: (booking: Booking) => void;
+  /** Queue a create; it is written after the delay, unless undone. Returns the queued action */
+  queueCreate: (booking: NewBooking) => PendingAction;
+  /** Queue an update; it is written after the delay, unless undone. Returns the queued action */
+  queueUpdate: (booking: BookingUpdate) => PendingAction;
+  /** Queue a delete; it is written after the delay, unless undone. Returns the queued action */
+  queueDelete: (booking: Booking) => PendingAction;
   /** Undo: cancel every pending action */
   undo: () => void;
   /** The toast to show for the latest pending action event */
@@ -115,23 +116,17 @@ export function usePendingActions(
   }, [pendingCount]);
 
   const queueCreate = useCallback(
-    (booking: NewBooking): void => {
-      service.queueCreate(booking);
-    },
+    (booking: NewBooking): PendingAction => service.queueCreate(booking),
     [service],
   );
 
   const queueUpdate = useCallback(
-    (booking: BookingUpdate): void => {
-      service.queueUpdate(booking);
-    },
+    (booking: BookingUpdate): PendingAction => service.queueUpdate(booking),
     [service],
   );
 
   const queueDelete = useCallback(
-    (booking: Booking): void => {
-      service.queueDelete(booking);
-    },
+    (booking: Booking): PendingAction => service.queueDelete(booking),
     [service],
   );
 
