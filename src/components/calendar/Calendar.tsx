@@ -30,6 +30,7 @@ import {
   type BookingUpdate,
   isSameDay,
   type NewBooking,
+  UNKNOWN_ROOM,
 } from "../../services/index.ts";
 import { PendingActionToasts } from "../PendingActionToasts.tsx";
 import { BookingForm } from "./BookingForm.tsx";
@@ -420,6 +421,8 @@ export function Calendar(
       // While the booking form is open, clicks on the board do nothing:
       // the form keeps the user's edits
       if (formOpen) return;
+      // The Unknown lane is not a real room: no booking form from it (#52)
+      if (resource.id === UNKNOWN_ROOM) return;
       const roomBookings =
         rooms.find((room) => room.canonicalName === resource.id)?.bookings ??
           [];
@@ -438,6 +441,8 @@ export function Calendar(
   const onCreateEvent = useCallback(
     (start: Date, end: Date, resource: Resource): void => {
       if (formOpen) return;
+      // The Unknown lane is not a real room: no booking form from it (#52)
+      if (resource.id === UNKNOWN_ROOM) return;
       setSidebarState({
         mode: "create",
         room: resource.id,
