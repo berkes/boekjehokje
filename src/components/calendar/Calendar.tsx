@@ -30,6 +30,7 @@ import {
   type BookingUpdate,
   isSameDay,
   type NewBooking,
+  toCalendarResources,
 } from "../../services/index.ts";
 import { PendingActionToasts } from "../PendingActionToasts.tsx";
 import { BookingForm } from "./BookingForm.tsx";
@@ -64,7 +65,6 @@ import {
   toEvents,
   toFreeSlotEvents,
   toPreviewEvent,
-  toResources,
 } from "./board.ts";
 
 /**
@@ -303,7 +303,11 @@ export function Calendar(
     scrollWindowToHour(BUSINESS_HOURS().start);
   }, []);
 
-  const resources = useMemo(() => toResources(visibleRooms), [visibleRooms]);
+  // Rooms arrive in display order from the service (Unknown last, #72)
+  const resources = useMemo(
+    () => toCalendarResources(visibleRooms),
+    [visibleRooms],
+  );
   const domTheme = useMemo(() => toDomTheme(theme.palette), [theme.palette]);
   const formOpen = sidebarState?.mode === "create" ||
     sidebarState?.mode === "edit";

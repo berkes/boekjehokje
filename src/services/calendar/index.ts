@@ -20,7 +20,12 @@ export type {
   Room,
 } from "./CalendarServicePort.ts";
 export { getDayRange, SessionExpiredError } from "./CalendarServicePort.ts";
-export { roomDescription, toCalendarResources } from "./resources.ts";
+export {
+  isUnknownRoom,
+  roomDescription,
+  toCalendarResources,
+  withUnknownLast,
+} from "./resources.ts";
 export {
   CalendarApiError,
   type CalendarEventRepositoryPort,
