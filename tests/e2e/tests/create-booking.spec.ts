@@ -57,9 +57,9 @@ test("User can open the booking form by clicking a free-slot block", async ({ au
  * Given the board paints bookable free slots as green 55-minute blocks
  * (ADR-0006)
  * Then Kletshok 03 on Wednesday shows exactly 4 blocks: 10:00 before the
- * 11:00 booking and 15:05, 16:05, 17:05 after the 15:00 booking - the past
- * 08:00 and 09:00 blocks (before the fixed now of 10:00) and anything
- * outside business hours do not render
+ * 11:00 booking and 15:05, 16:05, ... after the 15:00 booking, across the
+ * whole day (issue #61) - the past blocks before the fixed now of 10:00
+ * do not render
  * When I click the 10:00 block
  * Then the form opens with van "2026-10-28T10:00" and tot "2026-10-28T10:55"
  * And when I click the 15:05 block
@@ -69,7 +69,7 @@ test("User can open the booking form by clicking a free-slot block", async ({ au
 test("Free slots are painted as 55-minute blocks with margins around bookings", async ({ authedPage }) => {
   const overview = await new OverviewPage(authedPage).goto();
 
-  await overview.assertFreeSlotCount("Kletshok 03", 4);
+  await overview.assertFreeSlotCount("Kletshok 03", 10);
 
   await overview.clickFreeSlotBlock("Kletshok 03", 0);
   await overview.assertBookingFormIsOpen({
@@ -114,21 +114,24 @@ test("Click after a booking ending at the whole hour opens the block with a five
 });
 
 /**
- * Given I am signed in as Bèr and the board shows Wednesday
- * When I drag the free range from 18:30 to 19:30 in Kletshok 03's column
- * Then the booking form opens pre-filled with van "2026-10-28T18:30" and
- * tot "2026-10-28T19:30"
+ * Given I am signed in as Bèr and the board shows Wednesday (free-slot
+ * blocks now cover the whole day, issue #61, so the bare lane starts only
+ * in the five-minute margin sliver before Willem's 11:00 booking)
+ * When I drag the free range from 10:57 (the sliver's middle) up to 10:00
+ * in Kletshok 03's column
+ * Then the booking form opens pre-filled with van "2026-10-28T10:00" and
+ * tot "2026-10-28T11:00" (the swept range, snapped to 15 minutes)
  * So that I can book exactly the range I swept.
  */
 test("User can open the booking form by dragging a free range", async ({ authedPage }) => {
   const overview = await new OverviewPage(authedPage).goto();
 
-  await overview.dragFreeRange("Kletshok 03", "18:30", "19:30");
+  await overview.dragFreeRange("Kletshok 03", "10:57", "10:00");
 
   await overview.assertBookingFormIsOpen({
     room: "Kletshok 03 (03 KH)",
-    from: "2026-10-28T18:30",
-    to: "2026-10-28T19:30",
+    from: "2026-10-28T10:00",
+    to: "2026-10-28T11:00",
     booker: "Bèr",
     summary: "03 KH | Bèr",
   });
