@@ -327,6 +327,37 @@ export function isInvertedRange(start: Date, end: Date): boolean {
 }
 
 /**
+ * The board's hour height in px (ResourceTimeline's default hourHeight),
+ * the scale of the lane's time axis
+ */
+export const HOUR_HEIGHT_PX = 48;
+
+/**
+ * The time at a viewport y-position inside a lane: the lane's time axis
+ * maps the day's hours onto the lane's height, starting at the day's
+ * start (issue #49: used to preview a dragged range while dragging)
+ */
+export function timeAtLaneY(
+  laneTop: number,
+  clientY: number,
+  dayStart: Date,
+  hourHeightPx: number = HOUR_HEIGHT_PX,
+): Date {
+  const hours = (clientY - laneTop) / hourHeightPx;
+  return new Date(dayStart.getTime() + hours * 60 * 60 * 1000);
+}
+
+/**
+ * The swept range of a drag between two times, normalized so start is
+ * the earlier one whatever the drag direction (issue #49)
+ */
+export function sweptRange(a: Date, b: Date): { start: Date; end: Date } {
+  return a.getTime() <= b.getTime()
+    ? { start: a, end: b }
+    : { start: b, end: a };
+}
+
+/**
  * How a proposed range relates to the existing bookings of the room
  * (ADR-0006): a zero-minute gap to an adjacent booking is allowed but
  * warned about. Overlaps are not handled here: they are found with
