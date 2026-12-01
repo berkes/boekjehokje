@@ -91,6 +91,21 @@ export function Faq(): React.JSX.Element {
       ),
     },
     {
+      vraag: "Waarom krijg ik een waarschuwing als ik de Tuinkamer boek?",
+      antwoord: (
+        <>
+          De Tuinkamer is gereserveerd voor leden van de Digitale Werkplaats.
+          Boek je de Tuinkamer zonder dat je in je instellingen hebt aangegeven
+          dat je dazu zit, dan krijg je daarvoor een waarschuwing. De
+          waarschuwing blokkeert nooit: je kunt desondanks boeken. Zit je wél in
+          de Digitale Werkplaats? Vink dan "Ik zit in de Digitale Werkplaats"
+          aan op de instellingenpagina, dan krijg je de waarschuwing niet meer.
+          De app kan het lidmaatschap niet verifiëren; het vinkje is
+          zelfgedeclareerd.
+        </>
+      ),
+    },
+    {
       vraag: "Waarom krijg ik waarschuwingen over 5 minuten?",
       antwoord: (
         <>

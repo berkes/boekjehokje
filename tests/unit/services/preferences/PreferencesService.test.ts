@@ -71,6 +71,33 @@ Deno.test("getBookerContact returns an empty contact for a non-string value", ()
   assertEquals(service.getBookerContact(), "");
 });
 
+Deno.test("getInDigitaleWerkplaats defaults to false when nothing is stored (issue #43)", () => {
+  assertEquals(makeService().service.getInDigitaleWerkplaats(), false);
+});
+
+Deno.test("saveInDigitaleWerkplaats persists the declaration and getInDigitaleWerkplaats reads it back", () => {
+  const { service } = makeService();
+
+  service.saveInDigitaleWerkplaats(true);
+  assertEquals(service.getInDigitaleWerkplaats(), true);
+
+  service.saveInDigitaleWerkplaats(false);
+  assertEquals(service.getInDigitaleWerkplaats(), false);
+});
+
+Deno.test("getInDigitaleWerkplaats returns false for invalid stored data", () => {
+  const store = new InMemoryKeyValueStore();
+  store.write("boekjehokje_in_digitale_werkplaats", "{not json");
+  assertEquals(makeService(store).service.getInDigitaleWerkplaats(), false);
+
+  const store2 = new InMemoryKeyValueStore();
+  store2.write(
+    "boekjehokje_in_digitale_werkplaats",
+    JSON.stringify("ja"),
+  );
+  assertEquals(makeService(store2).service.getInDigitaleWerkplaats(), false);
+});
+
 Deno.test("getHiddenRooms returns null when nothing is stored", () => {
   assertEquals(makeService().service.getHiddenRooms(), null);
 });

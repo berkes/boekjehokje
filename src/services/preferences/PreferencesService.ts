@@ -21,6 +21,9 @@ const BOOKER_CONTACT_STORAGE_KEY = "boekjehokje_booker_contact";
 /** Storage key for the set of hidden room ids */
 const HIDDEN_ROOMS_STORAGE_KEY = "boekjehokje_hidden_rooms";
 
+/** Storage key for the Digitale Werkplaats membership declaration (#43) */
+const IN_DIGITALE_WERKPLATS_STORAGE_KEY = "boekjehokje_in_digitale_werkplaats";
+
 /**
  * The dependencies of the preferences service, passed in on creation
  */
@@ -105,6 +108,33 @@ export class PreferencesService implements PreferencesPort {
     this.write(
       HIDDEN_ROOMS_STORAGE_KEY,
       JSON.stringify([...hidden]),
+    );
+  }
+
+  /**
+   * The Digitale Werkplaats membership declaration (self-declared, issue
+   * #43). Missing or invalid data yields false (the default: off)
+   */
+  getInDigitaleWerkplaats(): boolean {
+    const serialized = this.read(IN_DIGITALE_WERKPLATS_STORAGE_KEY);
+    if (serialized === null) {
+      return false;
+    }
+    try {
+      const parsed: unknown = JSON.parse(serialized);
+      return parsed === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Store the Digitale Werkplaats membership declaration
+   */
+  saveInDigitaleWerkplaats(inDigitaleWerkplaats: boolean): void {
+    this.write(
+      IN_DIGITALE_WERKPLATS_STORAGE_KEY,
+      JSON.stringify(inDigitaleWerkplaats),
     );
   }
 

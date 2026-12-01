@@ -81,6 +81,31 @@ export class SettingsPage {
   }
 
   /**
+   * Assert the "Ik zit in de Digitale Werkplaats" checkbox (issue #43)
+   * is checked or not.
+   */
+  async assertDigitaleWerkplaatsChecked(checked: boolean): Promise<void> {
+    const checkbox = this.page.getByRole("checkbox", {
+      name: "Ik zit in de Digitale Werkplaats",
+    });
+    if (checked) {
+      await expect(checkbox).toBeChecked();
+    } else {
+      await expect(checkbox).not.toBeChecked();
+    }
+  }
+
+  /**
+   * Tick the "Ik zit in de Digitale Werkplaats" checkbox (issue #43).
+   */
+  async checkDigitaleWerkplaats(): Promise<this> {
+    await this.page.getByRole("checkbox", {
+      name: "Ik zit in de Digitale Werkplaats",
+    }).check();
+    return this;
+  }
+
+  /**
    * End the session and return to the landing page.
    */
   async logout(): Promise<LandingPage> {

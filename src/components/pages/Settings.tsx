@@ -4,6 +4,8 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import { usePreferences } from "../../hooks/index.ts";
@@ -14,10 +16,11 @@ import { useSession } from "../../hooks/useSession.tsx";
  *
  * Shows the read-only Google profile of the signed-in user and, below it,
  * the editable booking details (issue #18): the booker name and contact
- * the app puts on bookings. Those are user preferences, stored in
- * localStorage through the preferences service - never business data. They
- * are pre-filled from the Google profile until changed here, and take
- * effect for the next booking without re-login.
+ * the app puts on bookings, plus the self-declared Digitale Werkplaats
+ * membership (issue #43) that lifts the Tuinkamer warning. Those are user
+ * preferences, stored in localStorage through the preferences service -
+ * never business data. They are pre-filled from the Google profile until
+ * changed here, and take effect for the next booking without re-login.
  */
 export function Settings(): React.JSX.Element {
   const { user, logout } = useSession();
@@ -29,12 +32,16 @@ export function Settings(): React.JSX.Element {
   const [contact, setContact] = useState(() =>
     preferences.getBookerContact() || user!.email
   );
+  const [inDigitaleWerkplaats, setInDigitaleWerkplaats] = useState(() =>
+    preferences.getInDigitaleWerkplaats()
+  );
   const [saved, setSaved] = useState(false);
 
   const handleSave = (event: React.FormEvent): void => {
     event.preventDefault();
     preferences.saveBookerName(bookerName.trim());
     preferences.saveBookerContact(contact.trim());
+    preferences.saveInDigitaleWerkplaats(inDigitaleWerkplaats);
     setSaved(true);
   };
 
@@ -120,6 +127,22 @@ export function Settings(): React.JSX.Element {
             helperText="E-mailadres of telefoonnummer"
             fullWidth
           />
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={inDigitaleWerkplaats}
+                onChange={(event) => {
+                  setInDigitaleWerkplaats(event.target.checked);
+                  setSaved(false);
+                }}
+              />
+            }
+            label="Ik zit in de Digitale Werkplaats"
+          />
+          <Typography variant="body2" sx={{ color: "text.secondary" }}>
+            Leden van de Digitale Werkplaats krijgen geen waarschuwing bij het
+            boeken van de Tuinkamer.
+          </Typography>
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Button type="submit" variant="contained">
               Opslaan

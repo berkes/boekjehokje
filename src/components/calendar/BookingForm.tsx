@@ -20,11 +20,13 @@ import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import FormControl from "@mui/material/FormControl";
 import InputLabel from "@mui/material/InputLabel";
+import Link from "@mui/material/Link";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import React, { useEffect, useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import {
   useEventFormatService,
   useOverlapsService,
@@ -113,6 +115,14 @@ export function BookingForm(
   const margin = checkMargin(roomBookings, start, end);
   const longBooking = isLongBooking(start, end);
   const invertedRange = isInvertedRange(start, end);
+  // Restricted rooms (the Tuinkamer, issue #43) warn users who did not
+  // declare the membership in their settings — never blocking, per
+  // ADR-0006's warn-never-block pattern
+  const restrictedRoom =
+    roomsService.all().find((r) => r.canonicalName === room)?.restricted ===
+      true;
+  const restrictedRoomWarning = restrictedRoom &&
+    !preferences.getInDigitaleWerkplaats();
 
   /**
    * Report the current draft to the board, so it can highlight the
@@ -228,6 +238,17 @@ export function BookingForm(
         <Alert severity="warning">
           Let op: er zit geen 5 minuten tussen deze en een aansluitende boeking
           in deze ruimte.
+        </Alert>
+      )}
+      {restrictedRoomWarning && (
+        <Alert severity="warning">
+          Let op: de {room}{" "}
+          is gereserveerd voor leden van de Digitale Werkplaats. Je kunt
+          desondanks boeken, maar vink in je{" "}
+          <Link component={RouterLink} to="/settings">
+            instellingen
+          </Link>{" "}
+          aan dat je dazu zit.
         </Alert>
       )}
       {error && <Alert severity="error">Opslaan mislukt: {error}</Alert>}

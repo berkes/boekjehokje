@@ -687,6 +687,32 @@ export class OverviewPage {
   }
 
   /**
+   * Assert the form warns in an alert that the room is restricted to the
+   * Digitale Werkplaats (issue #43), with a link to the settings page.
+   * The warning never blocks: the submit button stays enabled.
+   */
+  async assertRestrictedRoomWarningIsShown(room: string): Promise<void> {
+    const alert = this.page.getByRole("alert").filter({
+      hasText: new RegExp(`de ${room} is gereserveerd`),
+    });
+    await expect(alert).toBeVisible();
+    await expect(
+      alert.getByRole("link", { name: "instellingen" }),
+    ).toHaveAttribute("href", "/settings");
+  }
+
+  /**
+   * Assert the form shows no restricted-room warning (issue #43).
+   */
+  async assertNoRestrictedRoomWarning(): Promise<void> {
+    await expect(
+      this.page.getByRole("alert").filter({
+        hasText: /gereserveerd voor leden van de Digitale Werkplaats/,
+      }),
+    ).toHaveCount(0);
+  }
+
+  /**
    * Assert the form warns in an alert that the range overlaps the named
    * bookings (issue #16: overlaps are warned about, never blocked).
    */
