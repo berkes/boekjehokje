@@ -55,7 +55,8 @@ async function ownEventRequests(
     .json() as { requests: RecordedRequest[] };
   return journal.requests.filter((r) => {
     const auth = authorizationOf(r);
-    const pathname = new URL(r.request.url).pathname;
+    // WireMock journals relative URLs, the local loopback mock absolute ones
+    const pathname = new URL(r.request.url, MOCK_ADMIN).pathname;
     return r.request.method === "GET" &&
       pathname.includes("/calendar/v3/calendars/") &&
       pathname.endsWith("/events") &&
