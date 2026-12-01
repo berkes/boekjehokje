@@ -14,8 +14,13 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Snackbar from "@mui/material/Snackbar";
 import React, { useEffect, useState } from "react";
+import { useSession } from "../hooks/index.ts";
 import type { ActionToast } from "../hooks/usePendingActions.ts";
-import type { PendingAction, PendingActionEvent } from "../services/index.ts";
+import {
+  MissingCalendarScopeError,
+  type PendingAction,
+  type PendingActionEvent,
+} from "../services/index.ts";
 
 /**
  * Props for PendingActionToasts
@@ -64,12 +69,22 @@ function PerformedMessage(
 }
 
 /**
- * The failed message: the write threw, the error is shown
+ * The failed message: the write threw, the error is shown. A missing
+ * calendar scope (403, issue #37) gets a clear "log in again" message
+ * instead of the raw API error
  */
 function FailedMessage(
   { event }: { event: PendingActionEvent & { type: "failed" } },
 ): React.JSX.Element {
   const { action } = event;
+  if (event.error instanceof MissingCalendarScopeError) {
+    return (
+      <>
+        Boeking "{action.label}" is niet gelukt - log opnieuw in om boekingen te
+        kunnen maken.
+      </>
+    );
+  }
   const message = event.error instanceof Error
     ? event.error.message
     : String(event.error);
@@ -172,11 +187,16 @@ function severityOf(event: PendingActionEvent): AlertColor {
 export function PendingActionToasts(
   { toast, pendingCount, delayMs, onUndo, onDismiss }: PendingActionToastsProps,
 ): React.JSX.Element | null {
+  const { login } = useSession();
   if (toast === null) {
     return null;
   }
   const { event } = toast;
   const queued = event.type === "queued";
+  // A 403 means the stored session lacks the calendar scope (issue #37):
+  // the failed toast offers the re-login path, which re-requests the scope
+  const needsReLogin = event.type === "failed" &&
+    event.error instanceof MissingCalendarScopeError;
 
   return (
     <Snackbar
@@ -190,7 +210,18 @@ export function PendingActionToasts(
       <Alert
         severity={severityOf(event)}
         onClose={queued ? undefined : onDismiss}
-        action={pendingCount > 0
+        action={needsReLogin
+          ? (
+            <Button
+              variant="outlined"
+              color="inherit"
+              size="small"
+              onClick={() => void login()}
+            >
+              Log opnieuw in
+            </Button>
+          )
+          : pendingCount > 0
           ? (
             queued && toast.expiresAt !== null
               ? (

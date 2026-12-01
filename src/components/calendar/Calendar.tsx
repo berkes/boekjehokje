@@ -23,12 +23,14 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useCalendar } from "../../hooks/useCalendar.ts";
 import { usePendingActions } from "../../hooks/usePendingActions.ts";
+import { useSession } from "../../hooks/useSession.tsx";
 import { useClock, useOverlapsService } from "../../hooks/useServices.ts";
 import { useRoomVisibility } from "../../hooks/useRoomVisibility.ts";
 import {
   type Booking,
   type BookingUpdate,
   isSameDay,
+  MissingCalendarScopeError,
   type NewBooking,
 } from "../../services/index.ts";
 import { PendingActionToasts } from "../PendingActionToasts.tsx";
@@ -690,6 +692,7 @@ export function Calendar(
  */
 export function CalendarView(): React.JSX.Element {
   const { load, rooms, isLoading, error } = useCalendar();
+  const { login } = useSession();
   const clock = useClock();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
@@ -778,6 +781,10 @@ export function CalendarView(): React.JSX.Element {
   }
 
   if (error) {
+    // A 403 from the calendar source means the stored session lacks the
+    // calendar scope (issue #37): prompt to log in again, which re-requests
+    // the scope, instead of a plain retry
+    const needsReLogin = error instanceof MissingCalendarScopeError;
     return (
       <Box
         sx={{
@@ -789,10 +796,22 @@ export function CalendarView(): React.JSX.Element {
           gap: 2,
         }}
       >
-        <Typography color="error">Fout: {error.message}</Typography>
-        <Button variant="contained" onClick={() => load(selectedDate)}>
-          Opnieuw proberen
-        </Button>
+        <Typography color="error">
+          {needsReLogin
+            ? "Je sessie heeft niet de juiste rechten voor de agenda. Log opnieuw in."
+            : `Fout: ${error.message}`}
+        </Typography>
+        {needsReLogin
+          ? (
+            <Button variant="contained" onClick={() => void login()}>
+              Log opnieuw in
+            </Button>
+          )
+          : (
+            <Button variant="contained" onClick={() => load(selectedDate)}>
+              Opnieuw proberen
+            </Button>
+          )}
       </Box>
     );
   }
