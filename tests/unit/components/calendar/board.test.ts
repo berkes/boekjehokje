@@ -27,6 +27,7 @@ import {
   roomDescription,
   toDomTheme,
   toEvents,
+  toFreeSlotEvents,
   toPreviewEvent,
   toResources,
   withUnknownLast,
@@ -61,6 +62,40 @@ function booking(overrides: Partial<Booking>): Booking {
     ...overrides,
   };
 }
+
+Deno.test('toFreeSlotEvents renders no "Nu boeken" blocks for the Unknown room, but keeps them for real rooms (issue #52)', () => {
+  const day = new Date(2026, 9, 28, 12, 0);
+  const now = new Date(2026, 9, 28, 8, 0);
+  const rooms = [
+    {
+      canonicalName: "Kletshok 03",
+      shortName: "03 KH",
+      bookings: [
+        booking({
+          id: "b1",
+          room: "Kletshok 03",
+          start: new Date(2026, 9, 28, 10, 0),
+          end: new Date(2026, 9, 28, 11, 0),
+        }),
+      ],
+    },
+    { canonicalName: "Unknown", shortName: "?", bookings: [] },
+  ];
+
+  const events = toFreeSlotEvents(rooms, day, now);
+
+  assert(
+    events.length > 0,
+    "real rooms keep their free-slot blocks",
+  );
+  assert(
+    events.every((event) => event.resourceId !== "Unknown"),
+    "the Unknown room gets no free-slot blocks",
+  );
+  assert(
+    events.every((event) => event.resourceId === "Kletshok 03"),
+  );
+});
 
 Deno.test("toResources maps rooms to lanes with short name and description", () => {
   const resources = toResources([
