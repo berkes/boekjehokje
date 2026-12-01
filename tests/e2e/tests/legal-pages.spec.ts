@@ -37,15 +37,12 @@ test("Visitor can read the terms of service", async ({ page }) => {
 
 /**
  * Given I am a visitor on the landing page
- * Then the page links to the FAQ, the privacy statement and the terms
+ * Then the page links to the privacy statement and the terms
  * So that the legal pages are easy to find.
  */
-test("Landing page links to the FAQ, privacy statement and terms", async ({ page }) => {
+test("Landing page links to the privacy statement and terms", async ({ page }) => {
   await page.goto("/");
   const landing = await new LandingPage(page).waitUntilShown();
-  await expect(
-    landing.link("Veelgestelde vragen"),
-  ).toHaveAttribute("href", "/faq");
   await expect(landing.link("Privacyverklaring")).toHaveAttribute(
     "href",
     "/privacy",

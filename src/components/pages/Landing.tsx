@@ -98,9 +98,6 @@ export function Landing(): React.JSX.Element {
 
       <Box component="footer" sx={{ mt: 8 }}>
         <Stack direction="row" spacing={3} sx={{ flexWrap: "wrap" }}>
-          <Link component={RouterLink} to="/faq">
-            Veelgestelde vragen
-          </Link>
           <Link component={RouterLink} to="/privacy">
             Privacyverklaring
           </Link>
