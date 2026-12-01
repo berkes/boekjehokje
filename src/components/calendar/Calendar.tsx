@@ -20,16 +20,23 @@ import Stack from "@mui/material/Stack";
 import { useTheme } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useCalendar } from "../../hooks/useCalendar.ts";
 import { usePendingActions } from "../../hooks/usePendingActions.ts";
-import { useClock, useOverlapsService } from "../../hooks/useServices.ts";
 import { useRoomVisibility } from "../../hooks/useRoomVisibility.ts";
+import { useClock, useOverlapsService } from "../../hooks/useServices.ts";
 import {
   type Booking,
   type BookingUpdate,
   isSameDay,
   type NewBooking,
+  type PendingActionEvent,
 } from "../../services/index.ts";
 import { PendingActionToasts } from "../PendingActionToasts.tsx";
 import { BookingForm } from "./BookingForm.tsx";
@@ -109,6 +116,12 @@ export interface CalendarProps {
   navOpen: boolean;
   /** Toggle the navigation block expanded/collapsed */
   onToggleNav: () => void;
+  /** Rooms with a visible column, in display order (visibility lives in CalendarView, issue #60) */
+  visibleRooms: CalendarRoom[];
+  /** Canonical names of the hidden room columns */
+  roomHidden: ReadonlySet<string>;
+  /** Toggle a room column's visibility */
+  onToggleRoom: (roomId: string) => void;
 }
 
 /**
@@ -273,6 +286,9 @@ export function Calendar(
     onDeleteBooking,
     navOpen,
     onToggleNav,
+    visibleRooms,
+    roomHidden,
+    onToggleRoom,
   }: CalendarProps,
 ): React.JSX.Element {
   const [sidebarState, setSidebarState] = useState<SidebarState>(null);
@@ -284,10 +300,6 @@ export function Calendar(
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const clock = useClock();
   const overlaps = useOverlapsService();
-
-  const { rooms: visibleRooms, hidden, toggle: toggleRoom } = useRoomVisibility(
-    rooms,
-  );
 
   /** Fresh data from Google Calendar discards local drag changes */
   useEffect(() => {
@@ -624,8 +636,8 @@ export function Calendar(
         open={navOpen}
         onToggleOpen={onToggleNav}
         rooms={rooms}
-        roomHidden={hidden}
-        onToggleRoom={toggleRoom}
+        roomHidden={roomHidden}
+        onToggleRoom={onToggleRoom}
       />
       <ResourceTimeline<BoardEventMeta>
         orientation="vertical"
@@ -678,6 +690,15 @@ export function CalendarView(): React.JSX.Element {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
   const [selectedDate, setSelectedDate] = useState(() => clock.now());
+  // Room visibility lives here (not in Calendar) so a performed create
+  // can reveal the booked room's column (issue #60)
+  const {
+    rooms: visibleRooms,
+    hidden: hiddenRooms,
+    toggle: toggleRoom,
+  } = useRoomVisibility(rooms);
+  /** Queued creates by action id, so a performed create can reveal its room and day (#60) */
+  const pendingCreates = useRef(new Map<string, NewBooking>());
   /**
    * The collapsible navigation block starts open on desktop and closed
    * on mobile; the state lives in memory only and survives the board's
@@ -704,12 +725,34 @@ export function CalendarView(): React.JSX.Element {
   /**
    * Saving, updating or deleting a booking queues it on the pending
    * actions service (issue #36): the write is delayed so it can be
-   * undone from the toast, and the shown day reloads once the action
-   * settles
+   * undone from the toast, and the board reloads once the action
+   * settles. A performed create additionally reveals the booked room's
+   * column (when hidden) and switches the board to the booked day when
+   * it differs from the shown day (issue #60); the day switch reloads
+   * through the normal day-change effect.
    */
-  const onSettled = useCallback((): void => {
-    void load(selectedDate);
-  }, [load, selectedDate]);
+  const onSettled = useCallback(
+    (event: PendingActionEvent): void => {
+      const booking = pendingCreates.current.get(event.action.id);
+      pendingCreates.current.delete(event.action.id);
+      if (
+        event.type === "performed" && event.action.kind === "create" &&
+        booking
+      ) {
+        if (hiddenRooms.has(booking.room)) {
+          toggleRoom(booking.room);
+        }
+        if (!isSameDay(booking.start, selectedDate)) {
+          selectDate(booking.start);
+        } else {
+          void load(selectedDate);
+        }
+      } else {
+        void load(selectedDate);
+      }
+    },
+    [load, selectedDate, selectDate, hiddenRooms, toggleRoom],
+  );
 
   const {
     queueCreate,
@@ -724,7 +767,8 @@ export function CalendarView(): React.JSX.Element {
 
   const createBooking = useCallback(
     (booking: NewBooking): void => {
-      queueCreate(booking);
+      const action = queueCreate(booking);
+      pendingCreates.current.set(action.id, booking);
     },
     [queueCreate],
   );
@@ -793,6 +837,9 @@ export function CalendarView(): React.JSX.Element {
     <Box>
       <Calendar
         rooms={rooms}
+        visibleRooms={visibleRooms}
+        roomHidden={hiddenRooms}
+        onToggleRoom={toggleRoom}
         selectedDate={selectedDate}
         onSelectDate={selectDate}
         onCreateBooking={createBooking}
