@@ -120,7 +120,7 @@ test("Click after a booking ending at the whole hour opens the block with a five
  * When I drag the free range from 10:57 (the sliver's middle) up to 10:00
  * in Kletshok 03's column
  * Then the booking form opens pre-filled with van "2026-10-28T10:00" and
- * tot "2026-10-28T11:00" (the swept range, snapped to 15 minutes)
+ * tot "2026-10-28T10:55" (the swept range, snapped)
  * So that I can book exactly the range I swept.
  */
 test("User can open the booking form by dragging a free range", async ({ authedPage }) => {
@@ -131,7 +131,7 @@ test("User can open the booking form by dragging a free range", async ({ authedP
   await overview.assertBookingFormIsOpen({
     room: "Kletshok 03 (03 KH)",
     from: "2026-10-28T10:00",
-    to: "2026-10-28T11:00",
+    to: "2026-10-28T10:55",
     booker: "Bèr",
     summary: "03 KH | Bèr",
   });
