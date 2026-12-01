@@ -67,6 +67,13 @@ export class LandingPage {
   }
 
   /**
+   * A link with the given accessible name, wherever it points.
+   */
+  link(name: string) {
+    return this.page.getByRole("link", { name });
+  }
+
+  /**
    * Assert a link with the given name is shown and points at the FAQ page.
    */
   async assertLinksToFaq(name: string): Promise<void> {

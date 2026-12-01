@@ -16,7 +16,9 @@ import {
   DemoCalendar,
   Faq,
   Landing,
+  Privacy,
   Settings,
+  Terms,
 } from "./components/pages/index.ts";
 import { ServicesProvider } from "./hooks/ServicesProvider.tsx";
 import { SessionProvider, useSession } from "./hooks/useSession.tsx";
@@ -71,6 +73,8 @@ function App(): React.JSX.Element {
                   }
                 />
                 <Route path="/faq" element={<Faq />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
                 <Route path="/demo" element={<DemoCalendar />} />
               </Routes>
             </Container>
