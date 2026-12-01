@@ -213,6 +213,16 @@ export class OverviewPage {
   }
 
   /**
+   * Assert a day button with the given full-date label is offered in the
+   * navigation block (issue #62: the buttons show the selected week).
+   */
+  async assertDayButtonIsOffered(label: string): Promise<void> {
+    await expect(
+      this.page.getByRole("button", { name: label }).last(),
+    ).toBeVisible();
+  }
+
+  /**
    * Tap the long date in the navigation header; it jumps to today. The
    * header's date button is the first button carrying that name.
    */
