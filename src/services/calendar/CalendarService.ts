@@ -281,6 +281,7 @@ export class CalendarService implements CalendarServicePort {
       htmlLink: parsed.htmlLink,
       room: parsed.room,
       booker: parsed.booker,
+      contact: parsed.contact,
       editable: false,
       details: {
         originalName: parsed.summary,

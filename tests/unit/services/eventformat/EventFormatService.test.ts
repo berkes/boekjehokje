@@ -29,6 +29,7 @@ function eventWithSummary(summary: string): StoredEvent {
     id: "event-1",
     uid: "uid-1",
     summary,
+    description: null,
     htmlLink: null,
     creatorEmail: "booker@example.com",
     start: new Date("2026-10-06T10:00:00Z"),
@@ -292,6 +293,7 @@ Deno.test("parse", () => {
     id: "test-id",
     uid: "test-uid",
     summary: "05 kletshok - Peter",
+    description: null,
     htmlLink: null,
     creatorEmail: "peter@example.com",
     start: new Date("2026-10-06T10:00:00Z"),
@@ -340,18 +342,31 @@ Deno.test("serialize produces the standardized format that parse reads back", ()
   assertEquals(event.start, new Date("2026-10-28T10:00:00Z"));
   assertEquals(event.end, new Date("2026-10-28T10:55:00Z"));
 
-  // Round-trip: parsing the written event yields the same room and
-  // booker (parse is the inverse of serialize)
+  // Round-trip: parsing the written event yields the same room, booker
+  // and contact (parse is the inverse of serialize, issue #39)
   const parsed = service.parse({
     ...eventWithSummary(event.summary),
+    description: event.description ?? null,
     creatorEmail: "ber@boekjehokje.test",
     start: event.start,
     end: event.end,
   });
   assertEquals(parsed.room, "Kletshok 03");
   assertEquals(parsed.booker, "Bèr");
+  assertEquals(parsed.contact, "ber@boekjehokje.test");
   assertEquals(parsed.start, new Date("2026-10-28T10:00:00Z"));
   assertEquals(parsed.end, new Date("2026-10-28T10:55:00Z"));
+});
+
+Deno.test("parse reads the booker's contact back from the event description, null when there is none", () => {
+  const withContact = service.parse({
+    ...eventWithSummary("05 kletshok - Peter"),
+    description: "peter@example.com",
+  });
+  assertEquals(withContact.contact, "peter@example.com");
+
+  const withoutContact = service.parse(eventWithSummary("05 kletshok - Peter"));
+  assertEquals(withoutContact.contact, null);
 });
 
 Deno.test("serialize round-trips every bookable room", () => {

@@ -70,13 +70,16 @@ export class EventFormatService implements EventFormatPort {
   }
 
   /**
-   * Parse a stored event: extract the room and booker from the summary
+   * Parse a stored event: extract the room and booker from the summary,
+   * read the contact back from the description (the inverse of
+   * serialize, issue #39)
    */
   parse(event: StoredEvent): ParsedEvent {
     return {
       ...event,
       room: this.extractRoom(event.summary),
       booker: this.extractBooker(event.summary),
+      contact: event.description,
     };
   }
 

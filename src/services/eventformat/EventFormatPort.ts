@@ -15,11 +15,14 @@ import type { BookingEventSource } from "../calendar/CalendarServicePort.ts";
 
 /**
  * A stored event parsed into domain language: the room and booker
- * extracted from the summary
+ * extracted from the summary, and the booker's contact read back from
+ * the event's description (issue #39)
  */
 export interface ParsedEvent extends StoredEvent {
   room: string;
   booker: string | null;
+  /** The booker's contact, read from the event description; null when the event has none */
+  contact: string | null;
 }
 
 /**
@@ -27,7 +30,8 @@ export interface ParsedEvent extends StoredEvent {
  */
 export interface EventFormatPort {
   /**
-   * Parse a stored event: extract the room and booker from the summary
+   * Parse a stored event: extract the room and booker from the summary,
+   * read the contact back from the description
    */
   parse(event: StoredEvent): ParsedEvent;
   /**
