@@ -254,7 +254,7 @@ export function BookingForm(
           <Link component={RouterLink} to="/settings">
             instellingen
           </Link>{" "}
-          aan dat je dazu zit.
+          aan dat je daar zit.
         </Alert>
       )}
       {error && <Alert severity="error">Opslaan mislukt: {error}</Alert>}
