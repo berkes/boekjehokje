@@ -7,7 +7,8 @@
  * preferences (issue #18), initially the signed-in user's Google profile
  * name, and is stored back on confirm. When editing a booking, it
  * pre-fills from that booking's booker. The contact is pre-filled from
- * the last-used value in the preferences.
+ * the booking's event description when present, else from the last-used
+ * value in the preferences (issue #39).
  * The summary preview shows the event title the booking will get in the
  * calendar source. Confirming hands the booking to the calendar service,
  * which writes it to the calendar source. With a `booking` prop the same
@@ -100,7 +101,12 @@ export function BookingForm(
   const [booker, setBooker] = useState(() =>
     booking?.booker ?? (preferences.getBookerName() || user?.name || "")
   );
-  const [contact, setContact] = useState(() => preferences.getBookerContact());
+  // Editing prefills the contact from the booking's own event description
+  // (issue #39), so a booking made on another device keeps its contact;
+  // creating falls back to the last-used local value
+  const [contact, setContact] = useState(
+    () => booking?.contact ?? preferences.getBookerContact(),
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

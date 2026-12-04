@@ -18,7 +18,11 @@ export type {
   NewBooking,
   Room,
 } from "./CalendarServicePort.ts";
-export { getDayRange, SessionExpiredError } from "./CalendarServicePort.ts";
+export {
+  getDayRange,
+  MissingCalendarScopeError,
+  SessionExpiredError,
+} from "./CalendarServicePort.ts";
 export {
   CalendarApiError,
   type CalendarEventRepositoryPort,

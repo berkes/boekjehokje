@@ -23,6 +23,7 @@ function bookingWith(
     htmlLink,
     room: "Kletshok 03",
     booker: "Bèr",
+    contact: null,
     editable: false,
     details: { originalName: "Kletshok 03 - Bèr", author: "ber@example.com" },
     start,

@@ -23,12 +23,14 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useCalendar } from "../../hooks/useCalendar.ts";
 import { usePendingActions } from "../../hooks/usePendingActions.ts";
+import { useSession } from "../../hooks/useSession.tsx";
 import { useClock, useOverlapsService } from "../../hooks/useServices.ts";
 import { useRoomVisibility } from "../../hooks/useRoomVisibility.ts";
 import {
   type Booking,
   type BookingUpdate,
   isSameDay,
+  MissingCalendarScopeError,
   type NewBooking,
 } from "../../services/index.ts";
 import { PendingActionToasts } from "../PendingActionToasts.tsx";
@@ -101,7 +103,7 @@ export interface CalendarProps {
   onSelectDate: (date: Date) => void;
   /** Queue a new booking as a pending action with undo (#36, form of #15) */
   onCreateBooking: (booking: NewBooking) => void;
-  /** Queue the booking's update as a pending action with undo (#36, write of #14) */
+  /** Queue the booking's update as a pending action with undo (#36, write of #14; also the persisted drag-to-move, #40) */
   onUpdateBooking: (booking: BookingUpdate) => void;
   /** Queue the booking's delete as a pending action with undo (#36) */
   onDeleteBooking: (booking: Booking) => void;
@@ -497,8 +499,14 @@ export function Calendar(
 
   /**
    * Own bookings can be moved and resized on the board, others snap back.
-   * The change is applied locally only for now; the drop lane retargets
-   * the room, the basis for cross-room moves.
+   * The drop is applied locally right away (the board previews the move)
+   * and queued as an update through the pending actions, so the move is
+   * written to the calendar source via updateBooking and can be undone
+   * meanwhile (issue #40, on the write path of #14/#36). The drop lane
+   * retargets the room, so cross-room moves persist too. When the write
+   * settles — performed or failed — the board reloads and the local move
+   * is discarded, so a failed write rolls the board back to the fetched
+   * state while the failed toast surfaces the error.
    */
   const onDragEvent = (
     event: BoardEvent,
@@ -507,11 +515,21 @@ export function Calendar(
     resource: Resource,
   ): void | boolean => {
     if (event.freeSlot || !event.booking || !event.editable) return false;
+    const booking = event.booking;
     setMoved((prev) => {
       const next = new Map(prev);
-      next.set(event.booking!.id, { start, end, resourceId: resource.id });
+      next.set(booking.id, { start, end, resourceId: resource.id });
       return next;
     });
+    onUpdateBooking({
+      id: booking.id,
+      room: resource.id,
+      booker: booking.booker ?? "",
+      contact: booking.contact ?? "",
+      start,
+      end,
+    });
+    return true;
   };
 
   /**
@@ -674,6 +692,7 @@ export function Calendar(
  */
 export function CalendarView(): React.JSX.Element {
   const { load, rooms, isLoading, error } = useCalendar();
+  const { login } = useSession();
   const clock = useClock();
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"));
@@ -762,6 +781,10 @@ export function CalendarView(): React.JSX.Element {
   }
 
   if (error) {
+    // A 403 from the calendar source means the stored session lacks the
+    // calendar scope (issue #37): prompt to log in again, which re-requests
+    // the scope, instead of a plain retry
+    const needsReLogin = error instanceof MissingCalendarScopeError;
     return (
       <Box
         sx={{
@@ -773,10 +796,22 @@ export function CalendarView(): React.JSX.Element {
           gap: 2,
         }}
       >
-        <Typography color="error">Fout: {error.message}</Typography>
-        <Button variant="contained" onClick={() => load(selectedDate)}>
-          Opnieuw proberen
-        </Button>
+        <Typography color="error">
+          {needsReLogin
+            ? "Je sessie heeft niet de juiste rechten voor de agenda. Log opnieuw in."
+            : `Fout: ${error.message}`}
+        </Typography>
+        {needsReLogin
+          ? (
+            <Button variant="contained" onClick={() => void login()}>
+              Log opnieuw in
+            </Button>
+          )
+          : (
+            <Button variant="contained" onClick={() => load(selectedDate)}>
+              Opnieuw proberen
+            </Button>
+          )}
       </Box>
     );
   }
