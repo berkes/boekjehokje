@@ -96,7 +96,7 @@ export function Faq(): React.JSX.Element {
         <>
           De Tuinkamer is gereserveerd voor leden van de Digitale Werkplaats.
           Boek je de Tuinkamer zonder dat je in je instellingen hebt aangegeven
-          dat je dazu zit, dan krijg je daarvoor een waarschuwing. De
+          dat je daar zit, dan krijg je daarvoor een waarschuwing. De
           waarschuwing blokkeert nooit: je kunt desondanks boeken. Zit je wél in
           de Digitale Werkplaats? Vink dan "Ik zit in de Digitale Werkplaats"
           aan op de instellingenpagina, dan krijg je de waarschuwing niet meer.
