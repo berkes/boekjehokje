@@ -2,16 +2,23 @@ import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import Container from "@mui/material/Container";
 import CssBaseline from "@mui/material/CssBaseline";
+import Link from "@mui/material/Link";
+import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { ThemeProvider } from "@mui/material/styles";
 import { GoogleOAuthProvider } from "@react-oauth/google";
-import React, { useMemo } from "react";
 import type { ReactNode } from "react";
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import React, { useMemo } from "react";
+import {
+  BrowserRouter as Router,
+  Link as RouterLink,
+  Route,
+  Routes,
+} from "react-router-dom";
 import "./App.scss";
 import { AppHeader } from "./components/AppHeader.tsx";
-import { CalendarView } from "./components/calendar/index.ts";
 import { ProtectedRoute } from "./components/ProtectedRoute.tsx";
+import { CalendarView } from "./components/calendar/index.ts";
 import {
   DemoCalendar,
   Faq,
@@ -21,8 +28,8 @@ import {
   Terms,
 } from "./components/pages/index.ts";
 import { ServicesProvider } from "./hooks/ServicesProvider.tsx";
+import { useGoogleLoginFlow } from "./hooks/index.ts";
 import { SessionProvider, useSession } from "./hooks/useSession.tsx";
-import { appTheme } from "./theme.ts";
 import {
   AuthenticationService,
   CALENDAR_ID,
@@ -41,7 +48,7 @@ import {
   type Services,
   SystemTimerAdapter,
 } from "./services/index.ts";
-import { useGoogleLoginFlow } from "./hooks/index.ts";
+import { appTheme } from "./theme.ts";
 
 /**
  * Main application component
@@ -177,6 +184,17 @@ function AppContent(): React.JSX.Element {
     <Box>
       <Box component="main">
         {isLoggedIn ? <MainContent /> : <Landing />}
+      </Box>
+
+      <Box component="footer" sx={{ mt: 8 }}>
+        <Stack direction="row" spacing={3} sx={{ flexWrap: "wrap" }}>
+          <Link component={RouterLink} to="/privacy">
+            Privacyverklaring
+          </Link>
+          <Link component={RouterLink} to="/terms">
+            Algemene voorwaarden
+          </Link>
+        </Stack>
       </Box>
     </Box>
   );
