@@ -32,7 +32,6 @@ import { usePendingActions } from "../../hooks/usePendingActions.ts";
 import { useSession } from "../../hooks/useSession.tsx";
 import { useClock, useOverlapsService } from "../../hooks/useServices.ts";
 import { useRoomVisibility } from "../../hooks/useRoomVisibility.ts";
-import { useClock, useOverlapsService } from "../../hooks/useServices.ts";
 import {
   type Booking,
   type BookingUpdate,
