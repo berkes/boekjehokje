@@ -1,0 +1,28 @@
+{
+  "name": "boekjehokje - Ruimtebeheer voor NYMA Makersplaats",
+  "short_name": "boekjehokje",
+  "description": "Boek snel een ruimte in de NYMA Makersplaats vanuit de gedeelde agenda.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#6170a3",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
