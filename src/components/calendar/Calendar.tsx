@@ -32,6 +32,7 @@ import {
   isSameDay,
   MissingCalendarScopeError,
   type NewBooking,
+  toCalendarResources,
   UNKNOWN_ROOM,
 } from "../../services/index.ts";
 import { PendingActionToasts } from "../PendingActionToasts.tsx";
@@ -67,7 +68,6 @@ import {
   toEvents,
   toFreeSlotEvents,
   toPreviewEvent,
-  toResources,
 } from "./board.ts";
 import { BUSINESS_END_HOUR, BUSINESS_START_HOUR } from "./freeSlots.ts";
 
@@ -311,7 +311,11 @@ export function Calendar(
     scrollWindowToHour(BUSINESS_HOURS().start);
   }, []);
 
-  const resources = useMemo(() => toResources(visibleRooms), [visibleRooms]);
+  // Rooms arrive in display order from the service (Unknown last, #72)
+  const resources = useMemo(
+    () => toCalendarResources(visibleRooms),
+    [visibleRooms],
+  );
   const domTheme = useMemo(() => toDomTheme(theme.palette), [theme.palette]);
   const formOpen = sidebarState?.mode === "create" ||
     sidebarState?.mode === "edit";

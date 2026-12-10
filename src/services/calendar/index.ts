@@ -24,7 +24,12 @@ export {
   MissingCalendarScopeError,
   SessionExpiredError,
 } from "./CalendarServicePort.ts";
-export { roomDescription, toCalendarResources } from "./resources.ts";
+export {
+  isUnknownRoom,
+  roomDescription,
+  toCalendarResources,
+  withUnknownLast,
+} from "./resources.ts";
 export {
   CalendarApiError,
   type CalendarEventRepositoryPort,

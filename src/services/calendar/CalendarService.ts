@@ -38,6 +38,7 @@ import {
   type CalendarEventRepositoryPort,
   type StoredEvent,
 } from "./CalendarEventRepositoryPort.ts";
+import { withUnknownLast } from "./resources.ts";
 
 /**
  * Names of calendar events that must be ignored entirely, for example
@@ -266,7 +267,9 @@ export class CalendarService implements CalendarServicePort {
       });
     }
     rooms.sort((a, b) => a.canonicalName.localeCompare(b.canonicalName));
-    return rooms;
+    // Display order: the Unknown room always last (issue #72: the service
+    // owns the order, the board consumes it)
+    return withUnknownLast(rooms);
   }
 
   /**
