@@ -523,8 +523,12 @@ export class OverviewPage {
    * Drag a free range in a room's column, from "HH:mm" to "HH:mm".
    */
   async dragFreeRange(room: string, from: string, to: string): Promise<this> {
-    await this.holdDragFreeRange(room, from, to);
-    await this.releaseDrag();
+    const start = await this.slotPoint(room, from);
+    const end = await this.slotPoint(room, to);
+    await this.page.mouse.move(start.x, start.y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(end.x, end.y, { steps: 8 });
+    await this.page.mouse.up();
     return this;
   }
 
@@ -538,8 +542,11 @@ export class OverviewPage {
     from: string,
     to: string,
   ): Promise<this> {
-    // Scroll the "to" time into view first, so both points are measured
-    // in the same scroll state (slotPoint scrolls the window)
+    // Scroll both times into view first (slotPoint scrolls), then measure
+    // both points in that final scroll state: the start must land on the
+    // bare lane (not on a free-slot button), so its coordinate may not be
+    // stale from an earlier scroll position
+    await this.slotPoint(room, from);
     await this.slotPoint(room, to);
     const start = await this.lanePoint(room, from);
     const end = await this.lanePoint(room, to);
