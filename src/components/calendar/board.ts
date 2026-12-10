@@ -13,6 +13,7 @@ import type { CalendarEvent, DomCalendarTheme } from "@super-calendar/dom";
 import {
   type Booking,
   type CalendarResource,
+  isUnknownRoom,
   type OverlapsPort,
   toCalendarResources,
 } from "../../services/index.ts";
