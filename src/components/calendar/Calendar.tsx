@@ -43,6 +43,7 @@ import {
   applyMovedEvents,
   type BoardEvent,
   type BoardEventMeta,
+  type CalendarResource,
   type CalendarRoom,
   CONFLICT_EVENT_BACKGROUND,
   CONFLICT_EVENT_BORDER,
@@ -57,7 +58,6 @@ import {
   FREE_SLOT_PREVIEW_BORDER,
   FREE_SLOT_SELECTED_BACKGROUND,
   FREE_SLOT_SELECTED_BORDER,
-  isCalendarResource,
   markConflicts,
   type MovedEvent,
   READ_ONLY_EVENT_BACKGROUND,
@@ -549,11 +549,9 @@ export function Calendar(
    */
   const renderResourceHeader = useCallback(
     (resource: Resource): React.JSX.Element => {
-      // TODO (#71): remove isCalendarResource and the logic and just ensure
-      // that we always pass CalendarResources from the service.
-      const description = isCalendarResource(resource)
-        ? resource.description
-        : resource.title ?? resource.id;
+      // The board is always fed service-shaped CalendarResources, so the
+      // library's generic Resource is one of ours (issue #71)
+      const { title, description } = resource as CalendarResource;
       return (
         <Box
           title={description}
@@ -565,7 +563,7 @@ export function Calendar(
             noWrap
             sx={{ fontWeight: 600 }}
           >
-            {resource.title ?? resource.id}
+            {title}
           </Typography>
           <Typography
             variant="caption"
