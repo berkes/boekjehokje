@@ -167,22 +167,26 @@ export function toFreeSlotEvents(
   selected?: { room: string; start: Date; end: Date } | null,
 ): BoardEvent[] {
   return rooms.flatMap((room) =>
-    freeSlotBlocks(room.bookings, day, now).map((slot) => {
-      const isSelected = selected !== null && selected !== undefined &&
-        selected.room === room.canonicalName &&
-        selected.start.getTime() === slot.start.getTime() &&
-        selected.end.getTime() === slot.end.getTime();
-      const event: BoardEvent = {
-        title: "Nu boeken",
-        start: slot.start,
-        end: slot.end,
-        resourceId: room.canonicalName,
-        freeSlot: slot,
-        selected: isSelected,
-        draggable: false,
-      };
-      return event;
-    })
+    // The Unknown room collects unmapped bookings; it is not a real room,
+    // so it never gets "Nu boeken" blocks (issue #52)
+    isUnknownRoom(room)
+      ? []
+      : freeSlotBlocks(room.bookings, day, now).map((slot) => {
+        const isSelected = selected !== null && selected !== undefined &&
+          selected.room === room.canonicalName &&
+          selected.start.getTime() === slot.start.getTime() &&
+          selected.end.getTime() === slot.end.getTime();
+        const event: BoardEvent = {
+          title: "Nu boeken",
+          start: slot.start,
+          end: slot.end,
+          resourceId: room.canonicalName,
+          freeSlot: slot,
+          selected: isSelected,
+          draggable: false,
+        };
+        return event;
+      })
   );
 }
 
