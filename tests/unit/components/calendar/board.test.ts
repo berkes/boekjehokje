@@ -6,10 +6,11 @@
  * board events and dom theme tokens.
  */
 import { assert, assertEquals } from "@std/assert";
-import type { Booking } from "../../../../src/services/index.ts";
+import type { Booking, PendingAction } from "../../../../src/services/index.ts";
 import { OverlapsService } from "../../../../src/services/overlaps/index.ts";
 import {
   applyMovedEvents,
+  applyPendingActions,
   type BoardEvent,
   checkMargin,
   defaultSlotAt,
@@ -157,6 +158,97 @@ Deno.test("toEvents falls back to the summary when there is no booker", () => {
     },
   ]);
   assertEquals(events[0].title, "Overleg");
+});
+
+Deno.test("applyPendingActions returns the rooms unchanged without queued actions (issue #92)", () => {
+  const rooms = [
+    {
+      canonicalName: "Kletshok 05",
+      shortName: "05 KH",
+      bookings: [booking({})],
+    },
+  ];
+  assertEquals(applyPendingActions(rooms, []), rooms);
+});
+
+Deno.test("applyPendingActions renders a queued create in its room, with the committed summary format (issue #92)", () => {
+  const rooms = [
+    { canonicalName: "Kletshok 04", shortName: "04 KH", bookings: [] },
+  ];
+  const action: PendingAction = {
+    id: "pending-1",
+    kind: "create",
+    label: "04 KH",
+    booking: {
+      room: "Kletshok 04",
+      booker: "Bèr",
+      contact: "ber@boekjehokje.test",
+      start: new Date(2026, 9, 28, 10, 0),
+      end: new Date(2026, 9, 28, 10, 55),
+    },
+  };
+  const result = applyPendingActions(rooms, [action]);
+  assertEquals(result[0].bookings.length, 1);
+  const optimistic = result[0].bookings[0];
+  assertEquals(optimistic.summary, "04 KH | Bèr");
+  assertEquals(optimistic.room, "Kletshok 04");
+  assertEquals(optimistic.booker, "Bèr");
+  assertEquals(optimistic.contact, "ber@boekjehokje.test");
+  assertEquals(optimistic.editable, true);
+  assertEquals(optimistic.start, new Date(2026, 9, 28, 10, 0));
+  // The original rooms stay untouched
+  assertEquals(rooms[0].bookings.length, 0);
+});
+
+Deno.test("applyPendingActions applies a queued update, moving the booking to another room (issue #92)", () => {
+  const rooms = [
+    {
+      canonicalName: "Kletshok 05",
+      shortName: "05 KH",
+      bookings: [booking({ id: "id-1", room: "Kletshok 05", editable: true })],
+    },
+    { canonicalName: "Tuinkamer", shortName: "TK", bookings: [] },
+  ];
+  const action: PendingAction = {
+    id: "pending-2",
+    kind: "update",
+    label: "TK",
+    booking: {
+      id: "id-1",
+      room: "Tuinkamer",
+      booker: "Bèr",
+      contact: "",
+      start: new Date(2026, 9, 28, 15, 0),
+      end: new Date(2026, 9, 28, 16, 0),
+    },
+  };
+  const result = applyPendingActions(rooms, [action]);
+  assertEquals(result[0].bookings.length, 0);
+  assertEquals(result[1].bookings.length, 1);
+  assertEquals(result[1].bookings[0].room, "Tuinkamer");
+  assertEquals(result[1].bookings[0].start, new Date(2026, 9, 28, 15, 0));
+  assertEquals(result[1].bookings[0].end, new Date(2026, 9, 28, 16, 0));
+  // The original rooms stay untouched
+  assertEquals(rooms[0].bookings.length, 1);
+});
+
+Deno.test("applyPendingActions removes the booking of a queued delete (issue #92)", () => {
+  const rooms = [
+    {
+      canonicalName: "Stilteruimte",
+      shortName: "SR",
+      bookings: [booking({ id: "id-1", room: "Stilteruimte" })],
+    },
+  ];
+  const action: PendingAction = {
+    id: "pending-3",
+    kind: "delete",
+    label: "SR",
+    booking: booking({ id: "id-1", room: "Stilteruimte" }),
+  };
+  const result = applyPendingActions(rooms, [action]);
+  assertEquals(result[0].bookings.length, 0);
+  assertEquals(rooms[0].bookings.length, 1);
 });
 
 Deno.test("applyMovedEvents overrides time and room of a dragged booking", () => {

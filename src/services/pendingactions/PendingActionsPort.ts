@@ -27,13 +27,32 @@ export type PendingActionKind = "create" | "update" | "delete";
 
 /**
  * A queued booking action, in domain language. The label is the room's
- * short name (e.g. "04 KH"), for user-facing messages.
+ * short name (e.g. "04 KH"), for user-facing messages. The booking payload
+ * is the write the action performs, so the board can render the mutation
+ * optimistically while the action is still queued (issue #92).
  */
-export interface PendingAction {
-  id: string;
-  kind: PendingActionKind;
-  label: string;
-}
+export type PendingAction =
+  | {
+    id: string;
+    kind: "create";
+    label: string;
+    /** The new booking this action will write */
+    booking: NewBooking;
+  }
+  | {
+    id: string;
+    kind: "update";
+    label: string;
+    /** The updated values this action will write onto the booking */
+    booking: BookingUpdate;
+  }
+  | {
+    id: string;
+    kind: "delete";
+    label: string;
+    /** The booking this action will remove */
+    booking: Booking;
+  };
 
 /**
  * A state change of a pending action: queued when it enters the queue,
