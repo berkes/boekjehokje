@@ -284,6 +284,15 @@ delay (15 seconds), while a toast offers "Ongedaan maken" — the button's fill
 grows as the delay passes — to cancel every pending action. Closing the window
 while actions are queued triggers the browser's beforeunload alert.
 
+While an action is queued, the board renders it optimistically (issue #92): each
+`PendingAction` carries its booking payload, and `applyPendingActions`
+(`src/components/calendar/board.ts`) projects the queue over the loaded rooms —
+a queued create appears in its column, a queued update moves the booking, a
+queued delete removes it. Undo empties the queue, so the board reverts
+immediately; when the action is performed, the reloaded server state replaces
+the projection (a failed write rolls the board back via the same reload and the
+error toast).
+
 ```mermaid
 sequenceDiagram
   actor User

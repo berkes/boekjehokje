@@ -15,6 +15,7 @@ import {
   type CalendarResource,
   isUnknownRoom,
   type OverlapsPort,
+  type PendingAction,
   toCalendarResources,
 } from "../../services/index.ts";
 import { freeSlotBlocks } from "./freeSlots.ts";
@@ -203,6 +204,94 @@ export function applyMovedEvents(
       end: override.end,
       resourceId: override.resourceId,
     };
+  });
+}
+
+/**
+ * Apply the queued pending actions to the rooms, so the board renders a
+ * queued mutation optimistically while its undo window runs (issue #92): a
+ * queued create appears in its room column, a queued update moves the
+ * booking (possibly to another room), a queued delete removes it. Undo
+ * drops the action from the queue, so the board reverts immediately; once
+ * the action is performed, the reloaded server state replaces the
+ * projection.
+ */
+export function applyPendingActions(
+  rooms: CalendarRoom[],
+  actions: readonly PendingAction[],
+): CalendarRoom[] {
+  let next = rooms;
+  for (const action of actions) {
+    next = applyPendingAction(next, action);
+  }
+  return next;
+}
+
+/**
+ * Apply one queued action to the rooms
+ */
+function applyPendingAction(
+  rooms: CalendarRoom[],
+  action: PendingAction,
+): CalendarRoom[] {
+  if (action.kind === "create") {
+    const draft = action.booking;
+    // The summary matches what the calendar source will store
+    // ("short name | booker", see the event format service), so the
+    // optimistic bar is identical to the committed one
+    const booking: Booking = {
+      id: action.id,
+      uid: action.id,
+      summary: `${action.label} | ${draft.booker}`,
+      htmlLink: null,
+      room: draft.room,
+      booker: draft.booker,
+      contact: draft.contact ?? null,
+      editable: true,
+      details: { originalName: draft.room, author: "" },
+      start: draft.start,
+      end: draft.end,
+    };
+    return rooms.map((room) =>
+      room.canonicalName === draft.room
+        ? { ...room, bookings: [...room.bookings, booking] }
+        : room
+    );
+  }
+  if (action.kind === "delete") {
+    const targetId = action.booking.id;
+    return rooms.map((room) => ({
+      ...room,
+      bookings: room.bookings.filter((booking) => booking.id !== targetId),
+    }));
+  }
+  // update: replace the booking's values, moving it to another room's
+  // bookings when the room changed
+  const update = action.booking;
+  const existing = findBooking(rooms, update.id);
+  if (!existing) return rooms;
+  const movedBooking: Booking = {
+    ...existing,
+    room: update.room,
+    booker: update.booker,
+    contact: update.contact ?? null,
+    start: update.start,
+    end: update.end,
+  };
+  return rooms.map((room) => {
+    if (room.canonicalName === update.room) {
+      const without = room.bookings.filter((booking) =>
+        booking.id !== update.id
+      );
+      return { ...room, bookings: [...without, movedBooking] };
+    }
+    if (room.canonicalName === existing.room) {
+      return {
+        ...room,
+        bookings: room.bookings.filter((booking) => booking.id !== update.id),
+      };
+    }
+    return room;
   });
 }
 

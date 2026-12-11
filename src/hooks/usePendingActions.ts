@@ -13,6 +13,7 @@ import type {
   Booking,
   BookingUpdate,
   NewBooking,
+  PendingAction,
   PendingActionEvent,
 } from "../services/index.ts";
 import { usePendingActionsService } from "./useServices.ts";
@@ -60,6 +61,8 @@ export interface UsePendingActionsReturn {
   dismissToast: () => void;
   /** How many actions are currently queued */
   pendingCount: number;
+  /** The actions currently queued, with their payloads (rendered optimistically on the board, issue #92) */
+  pendingActions: PendingAction[];
   /** The delay after which a queued action is performed (from the service) */
   delayMs: number;
 }
@@ -77,6 +80,7 @@ export function usePendingActions(
   const [event, setEvent] = useState<PendingActionEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
+  const [pendingActions, setPendingActions] = useState<PendingAction[]>([]);
   const [queuedAt, setQueuedAt] = useState<number | null>(null);
   const onSettledRef = useRef(options.onSettled);
 
@@ -86,11 +90,13 @@ export function usePendingActions(
 
   useEffect(() => {
     setPendingCount(service.pending().length);
+    setPendingActions(service.pending());
     const unsubscribe = service.subscribe((next) => {
       setEvent(next);
       setDismissed(false);
       setQueuedAt(next.type === "queued" ? Date.now() : null);
       setPendingCount(service.pending().length);
+      setPendingActions(service.pending());
       if (next.type === "performed" || next.type === "failed") {
         onSettledRef.current?.(next);
       }
@@ -157,6 +163,7 @@ export function usePendingActions(
     },
     dismissToast,
     pendingCount,
+    pendingActions,
     delayMs: service.delayMs,
   };
 }

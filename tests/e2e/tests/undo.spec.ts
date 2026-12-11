@@ -23,8 +23,11 @@ import { OverviewPage } from "../pages/OverviewPage.ts";
  * Then a toast shows that the booking is queued ("Boeking \"03 KH\" wordt
  * aangemaakt.") with an "Ongedaan maken" link, and no write
  * has reached the calendar API yet
+ * And the new booking already shows on the board during the undo window
+ * (issue #92)
  * When I press "Ongedaan maken"
  * Then the toast shows "Boeking \"03 KH\" aanmaken is geannuleerd."
+ * And the booking disappears from the board again immediately (#92)
  * And when the undo delay passes
  * Then still no write was sent to the calendar API
  * So that my accidental booking is never written to the shared calendar.
@@ -39,9 +42,13 @@ test("User can undo a queued booking, so nothing is written to the calendar API"
   await overview.assertQueuedToastIsShown("03 KH", "create");
   await overview.assertNoCalendarWrites();
   await overview.assertBookingFormIsClosed();
+  // the queued create is rendered optimistically on the board (issue #92)
+  await overview.assertShowsBooking("03 KH | Bèr");
 
   await overview.clickUndo();
   await overview.assertCancelledToastIsShown("03 KH", "create");
+  // undo reverts the board immediately (issue #92)
+  await overview.assertShowsNoBooking("03 KH | Bèr");
 
   await overview.runPendingActions();
   await overview.assertNoCalendarWrites();
@@ -69,6 +76,8 @@ test("User sees the queued toast disappear after the delay, the write is perform
   await overview.fillContact("ber@boekjehokje.test");
   await overview.submitBookingForm();
   await overview.assertQueuedToastIsShown("03 KH", "create");
+  // the queued create is already on the board before the delay passes (#92)
+  await overview.assertShowsBooking("03 KH | Bèr");
 
   // the undo button's progress fill grows while the fixed clock advances
   await overview.assertUndoProgressFillsUp();
@@ -90,7 +99,10 @@ test("User sees the queued toast disappear after the delay, the write is perform
  * When I press "Verwijderen" in its edit form
  * Then a toast shows that the delete is queued ("Boeking \"SR\" wordt
  * verwijderd.") and no DELETE has been sent yet
- * When I press "Ongedaan maken" and the undo delay passes
+ * And my booking is already gone from the board during the undo window (#92)
+ * When I press "Ongedaan maken"
+ * Then my booking is back on the board immediately (#92)
+ * And when the undo delay passes
  * Then still no DELETE was sent and my booking is still on the board
  * So that an accidental delete never reaches the shared calendar.
  */
@@ -100,9 +112,13 @@ test("User can undo a queued delete of their own booking", async ({ authedPage }
   await overview.clickDeleteOn("Stilteruimte - Bèr");
   await overview.assertQueuedToastIsShown("SR", "delete");
   await overview.assertNoCalendarWrites();
+  // the queued delete is rendered optimistically: gone during the window (#92)
+  await overview.assertShowsNoBooking("Stilteruimte - Bèr");
 
   await overview.clickUndo();
   await overview.assertCancelledToastIsShown("SR", "delete");
+  // undo reverts the board immediately (#92)
+  await overview.assertShowsBooking("Stilteruimte - Bèr");
 
   await overview.runPendingActions();
   await overview.assertNoCalendarWrites();
@@ -124,6 +140,8 @@ test("A queued delete is performed after the undo delay", async ({ authedPage })
 
   await overview.clickDeleteOn("Stilteruimte - Bèr");
   await overview.assertQueuedToastIsShown("SR", "delete");
+  // gone from the board during the undo window, before the DELETE (#92)
+  await overview.assertShowsNoBooking("Stilteruimte - Bèr");
 
   await overview.runPendingActions();
 
