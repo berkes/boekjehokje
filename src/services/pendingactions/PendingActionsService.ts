@@ -24,7 +24,6 @@ import {
   DEFAULT_PENDING_ACTION_DELAY_MS,
   type PendingAction,
   type PendingActionEvent,
-  type PendingActionKind,
   type PendingActionListener,
   type PendingActionsPort,
 } from "./PendingActionsPort.ts";
@@ -74,24 +73,36 @@ export class PendingActionsService implements PendingActionsPort {
 
   queueCreate(booking: NewBooking): PendingAction {
     return this.enqueue(
-      "create",
-      booking.room,
+      {
+        id: `pending-${this.nextId++}`,
+        kind: "create",
+        label: this.labelFor(booking.room),
+        booking,
+      },
       () => this.calendar.createBooking(booking),
     );
   }
 
   queueUpdate(booking: BookingUpdate): PendingAction {
     return this.enqueue(
-      "update",
-      booking.room,
+      {
+        id: `pending-${this.nextId++}`,
+        kind: "update",
+        label: this.labelFor(booking.room),
+        booking,
+      },
       () => this.calendar.updateBooking(booking),
     );
   }
 
   queueDelete(booking: Booking): PendingAction {
     return this.enqueue(
-      "delete",
-      booking.room,
+      {
+        id: `pending-${this.nextId++}`,
+        kind: "delete",
+        label: this.labelFor(booking.room),
+        booking,
+      },
       () => this.calendar.deleteBooking(booking.id),
     );
   }
@@ -123,15 +134,9 @@ export class PendingActionsService implements PendingActionsPort {
    * the timer; when the delay has passed, perform it and emit the result
    */
   private enqueue(
-    kind: PendingActionKind,
-    room: string,
+    action: PendingAction,
     run: () => Promise<unknown>,
   ): PendingAction {
-    const action: PendingAction = {
-      id: `pending-${this.nextId++}`,
-      kind,
-      label: this.labelFor(room),
-    };
     const entry: QueuedEntry = { action, run, handle: null };
     entry.handle = this.timer.after(this.delayMs, () => {
       void this.perform(entry);

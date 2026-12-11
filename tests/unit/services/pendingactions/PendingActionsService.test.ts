@@ -212,3 +212,22 @@ Deno.test("unsubscribing stops the events", () => {
 
   assertEquals(events.map((event) => event.type), ["queued"]);
 });
+
+Deno.test("queued actions carry their booking payload, so the board can render them optimistically (issue #92)", () => {
+  const { services } = buildTestServices();
+
+  const created = services.pendingActions.queueCreate(newBooking());
+  assertEquals(created.kind, "create");
+  assertEquals(created.booking, newBooking());
+
+  const updated = services.pendingActions.queueUpdate({
+    id: "event-1",
+    ...newBooking(),
+  });
+  if (updated.kind !== "update") throw new Error("expected an update");
+  assertEquals(updated.booking.id, "event-1");
+
+  const deleted = services.pendingActions.queueDelete(booking());
+  if (deleted.kind !== "delete") throw new Error("expected a delete");
+  assertEquals(deleted.booking.id, "event-1");
+});
