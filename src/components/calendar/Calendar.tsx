@@ -38,6 +38,7 @@ import {
   isSameDay,
   MissingCalendarScopeError,
   type NewBooking,
+  type PendingAction,
   type PendingActionEvent,
   startOfDay,
   toCalendarResources,
@@ -50,6 +51,7 @@ import { CalendarToolbar } from "./CalendarToolbar.tsx";
 import { SidebarShell } from "./SidebarShell.tsx";
 import {
   applyMovedEvents,
+  applyPendingActions,
   type BoardEvent,
   type BoardEventMeta,
   type CalendarResource,
@@ -134,6 +136,8 @@ export interface CalendarProps {
   roomHidden: ReadonlySet<string>;
   /** Toggle a room column's visibility */
   onToggleRoom: (roomId: string) => void;
+  /** Queued pending actions, rendered optimistically on the board while their undo window runs (issue #92) */
+  pendingActions: readonly PendingAction[];
 }
 
 /**
@@ -301,6 +305,7 @@ export function Calendar(
     visibleRooms,
     roomHidden,
     onToggleRoom,
+    pendingActions,
   }: CalendarProps,
 ): React.JSX.Element {
   const [sidebarState, setSidebarState] = useState<SidebarState>(null);
@@ -329,10 +334,25 @@ export function Calendar(
   const clock = useClock();
   const overlaps = useOverlapsService();
 
-  /** Fresh data from Google Calendar discards local drag changes */
+  /**
+   * Rooms with the queued pending actions applied: the board renders a
+   * queued mutation optimistically while its undo window runs, and undo
+   * (the queue empties) reverts it immediately (issue #92)
+   */
+  const projectedRooms = useMemo(
+    () => applyPendingActions(rooms, pendingActions),
+    [rooms, pendingActions],
+  );
+  /** The projected rooms with a visible column */
+  const displayRooms = useMemo(
+    () => projectedRooms.filter((room) => !roomHidden.has(room.canonicalName)),
+    [projectedRooms, roomHidden],
+  );
+
+  /** Fresh data from Google Calendar discards local drag changes; so does the undo of a queued move (issue #92) */
   useEffect(() => {
     setMoved((prev) => prev.size === 0 ? prev : new Map());
-  }, [rooms]);
+  }, [rooms, pendingActions]);
 
   /**
    * On opening the overview or navigating to another day the board
@@ -361,7 +381,7 @@ export function Calendar(
         start: sidebarState.start,
         end: sidebarState.end,
       },
-      visibleRooms,
+      displayRooms,
       selectedSlot,
     )
     : null;
@@ -377,17 +397,17 @@ export function Calendar(
     () =>
       dragPreview === null
         ? null
-        : toPreviewEvent(dragPreview, visibleRooms, selectedSlot),
-    [dragPreview, visibleRooms, selectedSlot],
+        : toPreviewEvent(dragPreview, displayRooms, selectedSlot),
+    [dragPreview, displayRooms, selectedSlot],
   );
 
   const events = useMemo(
     () =>
       markConflicts(
         [
-          ...applyMovedEvents(toEvents(visibleRooms), moved),
+          ...applyMovedEvents(toEvents(displayRooms), moved),
           ...toFreeSlotEvents(
-            visibleRooms,
+            displayRooms,
             selectedDate,
             clock.now(),
             selectedSlot,
@@ -395,13 +415,13 @@ export function Calendar(
           ...(previewEvent ? [previewEvent] : []),
           ...(dragPreviewEvent ? [dragPreviewEvent] : []),
         ],
-        rooms,
+        projectedRooms,
         overlaps,
         editedBookingId,
       ),
     [
-      visibleRooms,
-      rooms,
+      displayRooms,
+      projectedRooms,
       moved,
       selectedDate,
       selectedSlot,
@@ -465,12 +485,12 @@ export function Calendar(
    */
   const openSidebar = useCallback(
     (bookingId: string): void => {
-      const booking = findBooking(rooms, bookingId);
+      const booking = findBooking(projectedRooms, bookingId);
       if (booking) {
         setSidebarState({ mode: "details", booking });
       }
     },
-    [rooms],
+    [projectedRooms],
   );
 
   /**
@@ -523,7 +543,8 @@ export function Calendar(
       // The Unknown lane is not a real room: no booking form from it (#52)
       if (resource.id === UNKNOWN_ROOM) return;
       const roomBookings =
-        rooms.find((room) => room.canonicalName === resource.id)?.bookings ??
+        projectedRooms.find((room) => room.canonicalName === resource.id)
+          ?.bookings ??
           [];
       const slot = defaultSlotAt(at, roomBookings);
       setSidebarState({
@@ -534,7 +555,7 @@ export function Calendar(
         slot: { room: resource.id, start: slot.start, end: slot.end },
       });
     },
-    [rooms, formOpen],
+    [projectedRooms, formOpen],
   );
 
   const onCreateEvent = useCallback(
@@ -675,7 +696,7 @@ export function Calendar(
     ? sidebarState.booking
     : null;
   const selectedRoom = detailsBooking
-    ? rooms.find((room) => room.canonicalName === detailsBooking.room)
+    ? projectedRooms.find((room) => room.canonicalName === detailsBooking.room)
     : undefined;
 
   const sidebar = sidebarState === null
@@ -876,6 +897,7 @@ export function CalendarView(): React.JSX.Element {
     toast,
     dismissToast,
     pendingCount,
+    pendingActions,
     delayMs,
   } = usePendingActions({ onSettled });
 
@@ -968,6 +990,7 @@ export function CalendarView(): React.JSX.Element {
       <Calendar
         rooms={rooms}
         visibleRooms={visibleRooms}
+        pendingActions={pendingActions}
         roomHidden={hiddenRooms}
         onToggleRoom={toggleRoom}
         selectedDate={selectedDate}
