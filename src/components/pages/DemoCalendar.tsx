@@ -43,6 +43,8 @@ export function DemoCalendar(): React.JSX.Element {
     });
     const calendar = new CalendarService({
       events,
+      agendaList: events,
+      preferences: services.preferences,
       authentication: services.authentication,
       permissions: services.permissions,
       clock: services.clock,

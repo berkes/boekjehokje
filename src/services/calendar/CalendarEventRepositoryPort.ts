@@ -89,6 +89,11 @@ export interface CalendarEventRepositoryPort {
    */
   createEvent(draft: EventDraft): Promise<StoredEvent>;
 
+  createEventOnAgenda(
+    agendaId: string,
+    draft: EventDraft,
+  ): Promise<StoredEvent>;
+
   /**
    * Update an existing event on the calendar source
    *

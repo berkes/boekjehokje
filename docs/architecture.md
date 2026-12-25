@@ -36,16 +36,18 @@ Layers, top to bottom:
   `AuthenticationProviderPort` + `SessionStoragePort`), **permissions**
   (`PermissionService`, deciding editability per ADR-0004, reading the current
   user from the authentication service), **calendar** (`CalendarService` over a
-  `CalendarEventRepositoryPort` + the authentication service + the permission
-  service + the clock), **clock** (`SystemClock`), **preferences**
-  (`PreferencesService` over a `KeyValueStorePort`), **pendingactions**
-  (`PendingActionsService` over the calendar service + the rooms service + a
-  `TimerPort`; queues the booking writes and performs them after a configurable
-  delay — 15 seconds by default — so they can be undone, issue #36).
+  `CalendarEventRepositoryPort` + a `CalendarListRepositoryPort` + the
+  authentication service + the permission service + the preferences service +
+  the clock), **clock** (`SystemClock`), **preferences** (`PreferencesService`
+  over a `KeyValueStorePort`), **pendingactions** (`PendingActionsService` over
+  the calendar service + the rooms service + a `TimerPort`; queues the booking
+  writes and performs them after a configurable delay — 15 seconds by default —
+  so they can be undone, issue #36).
 - **Adapters / repositories** — inside the service modules:
   `GoogleCalendarRepositoryAdapter` (REST GET/POST/PATCH/DELETE
-  `.../calendars/{id}/events` against `CALENDAR_ID`, reading the OAuth token
-  from the authentication service per call), `DemoCalendarRepositoryAdapter`,
+  `.../calendars/{id}/events` against `CALENDAR_ID` or a selected personal
+  agenda, plus GET `/users/me/calendarList`, reading the OAuth token from the
+  authentication service per call), `DemoCalendarRepositoryAdapter`,
   `GoogleAuthenticationAdapter` (OAuth flow + People API),
   `LocalSessionStorageAdapter` and `LocalStorageAdapter` (localStorage).
 
@@ -75,9 +77,10 @@ flowchart TB
   end
 
   subgraph services["Services (src/services) — ports and adapters"]
-    calPort["calendar/CalendarServicePort (input port)<br/>Room, Booking, NewBooking, BookingUpdate<br/>getDay, createBooking, updateBooking, deleteBooking"]
+    calPort["calendar/CalendarServicePort (input port)<br/>Room, Booking, NewBooking, BookingUpdate, CalendarAgenda<br/>getAgendas, getDay, createBooking, updateBooking, deleteBooking"]
     calService["calendar/CalendarService"]
-    eventsPort["calendar/CalendarEventRepositoryPort (output port)<br/>StoredEvent, EventDraft<br/>fetchEvents, createEvent, updateEvent, deleteEvent"]
+    eventsPort["calendar/CalendarEventRepositoryPort (output port)<br/>StoredEvent, EventDraft<br/>fetchEvents, createEvent, createEventOnAgenda, updateEvent, deleteEvent"]
+    agendaListPort["calendar/CalendarListRepositoryPort (output port)<br/>fetchAgendas"]
     permPort["permissions/PermissionServicePort<br/>may(create) / may(update|delete, booking)"]
     permService["permissions/PermissionService"]
     authPort["authentication/AuthenticationServicePort (input port)"]
@@ -91,12 +94,12 @@ flowchart TB
   subgraph adapters["Adapters / repositories"]
     googleEvents["calendar/GoogleCalendarRepositoryAdapter<br/>REST .../events, token from the authentication service"]
     demoEvents["calendar/DemoCalendarRepositoryAdapter"]
-    googleAuth["authentication/GoogleAuthenticationAdapter + useGoogleLoginFlow<br/>OAuth scopes incl. calendar.events, People API"]
+    googleAuth["authentication/GoogleAuthenticationAdapter + useGoogleLoginFlow<br/>OAuth scopes incl. calendar.events + calendar.calendarlist.readonly, People API"]
     sessionStorage["authentication/LocalSessionStorageAdapter<br/>(localStorage)"]
     kvStore["preferences/LocalStorageAdapter<br/>(localStorage)"]
   end
 
-  googleAPI[("Google Calendar API<br/>shared NYMA calendar (CALENDAR_ID)")]
+  googleAPI[("Google Calendar API<br/>shared NYMA calendar + optional personal agenda")]
   peopleAPI[("Google People API")]
 
   compose --> services
@@ -110,6 +113,8 @@ flowchart TB
   Board --> calPort
   calService -. implements .-> calPort
   calService --> eventsPort
+  calService --> agendaListPort
+  calService --> prefService
   calService --> permService
   calService --> authService
   permService --> authService
@@ -118,6 +123,8 @@ flowchart TB
   authService --> sessionStorage
   eventsPort -. implemented by .-> googleEvents
   eventsPort -. implemented by .-> demoEvents
+  agendaListPort -. implemented by .-> googleEvents
+  agendaListPort -. implemented by .-> demoEvents
   providerPort -. implemented by .-> googleAuth
   googleEvents -->|"OAuth Bearer token"| googleAPI
   googleAuth -->|"profile"| peopleAPI
@@ -200,13 +207,13 @@ sequenceDiagram
   end
 ```
 
-A 403 from the calendar source is different: the stored session lacks the
-`calendar.events` scope (sessions from before issue #14 only carry the read-only
-scope, so every write is rejected with 403). A silent token re-request cannot
-grant a missing scope, so the calendar service throws
-`MissingCalendarScopeError` right away — on writes (shown as a failed pending
-action) and on loads alike — and the UI prompts the user to log in again through
-the regular login flow, which re-requests the scope (issue #37).
+A 403 from the calendar source is different: the stored session lacks a required
+scope, such as `calendar.events` or `calendar.calendarlist.readonly` (issue
+#76). A silent token re-request cannot grant a missing scope, so the calendar
+service throws `MissingCalendarScopeError` right away — on writes (shown as a
+failed pending action), calendar loads and calendar-list loads alike — and the
+UI prompts the user to log in again through the regular login flow, which
+re-requests the scopes (issue #37).
 
 ## Sequence: how a booking is created
 
@@ -221,6 +228,7 @@ sequenceDiagram
   participant Pending as PendingActionsService (queues the write, issue #36)
   participant Service as CalendarService
   participant Format as eventFormat service
+  participant Prefs as PreferencesService
   participant Repo as CalendarEventRepositoryPort
   participant Google as GoogleCalendarRepositoryAdapter
   participant API as Google Calendar API
@@ -237,11 +245,24 @@ sequenceDiagram
   Google->>API: POST /calendars/&lt;id&gt;/events
   API-->>Google: created event (mapped to StoredEvent)
   Google-->>Service: StoredEvent
+  Service->>Prefs: getPersonalAgendaId()
+  opt personal agenda selected (issue #76)
+    Service->>Repo: createEventOnAgenda(personalAgendaId, same draft)
+    Repo->>Google: createEventOnAgenda(personalAgendaId, same draft)
+    Google->>API: POST /calendars/&lt;personal-agenda-id&gt;/events
+    API-->>Google: created independent copy
+  end
   Service-->>Pending: created Booking (parsed back to domain language)
   Pending-->>Board: event "performed" -> getDay(selectedDay) (refresh board)
   Service-->>Board: updated rooms
   Board-->>User: board shows the new booking
 ```
+
+The personal-agenda event is a plain, independent copy (issue #76). Undo only
+cancels the queued room booking before either write starts; the duplicate is not
+added to the pending-actions queue. Later updates and deletes target only the
+rooms-calendar event and never modify or remove the personal copy. With no
+selected agenda, creation follows the original single-write path.
 
 ## Sequence: how a booking is updated or deleted
 

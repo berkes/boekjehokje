@@ -85,16 +85,18 @@ export function buildTestServices(
   const rooms = new RoomsService();
   const eventFormat = new EventFormatService({ rooms });
   const overlaps = new OverlapsService();
+  const store = new InMemoryKeyValueStore();
+  const preferences = new PreferencesService({ store });
   const calendar = new CalendarService({
     events,
+    agendaList: events,
+    preferences,
     authentication,
     permissions,
     clock,
     eventFormat,
     rooms,
   });
-  const store = new InMemoryKeyValueStore();
-  const preferences = new PreferencesService({ store });
   const timer = new FakeTimer();
   const pendingActions = new PendingActionsService({
     calendar,
