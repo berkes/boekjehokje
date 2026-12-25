@@ -8,9 +8,10 @@
  * JSON shapes (googleShapes.ts). This is the only module that knows Google's
  * URL layout, auth header and response shapes.
  *
- * The calendar ID and the API base URL are fixed at creation; the OAuth
- * access token is read from the authentication service on every call, so
- * the adapter never goes stale when the session changes.
+ * The default calendar ID and the API base URL are fixed at creation; writes
+ * can also target a selected agenda. The OAuth access token is read from the
+ * authentication service on every call, so the adapter never goes stale when
+ * the session changes.
  */
 
 import type { AuthenticationServicePort } from "../authentication/AuthenticationServicePort.ts";
@@ -20,7 +21,8 @@ import {
   type EventDraft,
   type StoredEvent,
 } from "./CalendarEventRepositoryPort.ts";
-import type { DayRange } from "./CalendarServicePort.ts";
+import type { CalendarAgenda, DayRange } from "./CalendarServicePort.ts";
+import type { CalendarListRepositoryPort } from "./CalendarListRepositoryPort.ts";
 
 /**
  * Google Calendar API event resource, as returned by the API
@@ -201,6 +203,31 @@ function parseGoogleEvents(apiResponse: unknown): GoogleCalendarEvent[] {
   return events;
 }
 
+function parseGoogleAgendas(apiResponse: unknown): CalendarAgenda[] {
+  if (!apiResponse || typeof apiResponse !== "object") {
+    return [];
+  }
+
+  const response = apiResponse as { items?: unknown };
+  if (!Array.isArray(response.items)) {
+    return [];
+  }
+
+  const agendas: CalendarAgenda[] = [];
+  for (const item of response.items) {
+    if (!item || typeof item !== "object") continue;
+    const candidate = item as { id?: unknown; summary?: unknown };
+    if (
+      typeof candidate.id !== "string" ||
+      typeof candidate.summary !== "string"
+    ) {
+      continue;
+    }
+    agendas.push({ id: candidate.id, name: candidate.summary });
+  }
+  return agendas;
+}
+
 /**
  * Google Calendar repository adapter
  *
@@ -208,7 +235,7 @@ function parseGoogleEvents(apiResponse: unknown): GoogleCalendarEvent[] {
  * API, using the OAuth access token from the authentication service.
  */
 export class GoogleCalendarRepositoryAdapter
-  implements CalendarEventRepositoryPort {
+  implements CalendarEventRepositoryPort, CalendarListRepositoryPort {
   private calendarId: string;
   private authentication: AuthenticationServicePort;
   private baseUrl: string;
@@ -223,6 +250,15 @@ export class GoogleCalendarRepositoryAdapter
     this.calendarId = deps.calendarId;
     this.authentication = deps.authentication;
     this.baseUrl = deps.baseUrl ?? CALENDAR_API_BASE;
+  }
+
+  async fetchAgendas(): Promise<CalendarAgenda[]> {
+    const data = await this.request(
+      `${this.baseUrl}/users/me/calendarList`,
+      "fetch calendar list",
+      { method: "GET" },
+    );
+    return parseGoogleAgendas(data);
   }
 
   /**
@@ -250,11 +286,22 @@ export class GoogleCalendarRepositoryAdapter
   /**
    * Create a new event on the calendar (POST .../events)
    */
-  async createEvent(draft: EventDraft): Promise<StoredEvent> {
-    const data = await this.request(this.eventsUrl(), "create calendar event", {
-      method: "POST",
-      body: JSON.stringify(toGoogleDraft(draft)),
-    });
+  createEvent(draft: EventDraft): Promise<StoredEvent> {
+    return this.createEventOnAgenda(this.calendarId, draft);
+  }
+
+  async createEventOnAgenda(
+    agendaId: string,
+    draft: EventDraft,
+  ): Promise<StoredEvent> {
+    const data = await this.request(
+      this.eventsUrl(agendaId),
+      "create calendar event",
+      {
+        method: "POST",
+        body: JSON.stringify(toGoogleDraft(draft)),
+      },
+    );
     return this.parseSingleEvent(data, "create calendar event");
   }
 
@@ -281,10 +328,8 @@ export class GoogleCalendarRepositoryAdapter
   /**
    * The URL of the events collection of the calendar
    */
-  private eventsUrl(): string {
-    return `${this.baseUrl}/calendars/${
-      encodeURIComponent(this.calendarId)
-    }/events`;
+  private eventsUrl(agendaId: string = this.calendarId): string {
+    return `${this.baseUrl}/calendars/${encodeURIComponent(agendaId)}/events`;
   }
 
   /**

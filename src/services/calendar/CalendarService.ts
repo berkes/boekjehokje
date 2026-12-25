@@ -21,10 +21,12 @@ import type {
   ParsedEvent,
 } from "../eventformat/EventFormatPort.ts";
 import type { PermissionServicePort } from "../permissions/PermissionServicePort.ts";
+import type { PreferencesPort } from "../preferences/PreferencesPort.ts";
 import type { RoomsPort } from "../rooms/RoomsPort.ts";
 import {
   type Booking,
   type BookingUpdate,
+  type CalendarAgenda,
   type CalendarServicePort,
   type DayRange,
   getDayRange,
@@ -38,6 +40,7 @@ import {
   type CalendarEventRepositoryPort,
   type StoredEvent,
 } from "./CalendarEventRepositoryPort.ts";
+import type { CalendarListRepositoryPort } from "./CalendarListRepositoryPort.ts";
 import { withUnknownLast } from "./resources.ts";
 
 /**
@@ -83,6 +86,8 @@ function isIgnoredEvent(summary: string): boolean {
 export interface CalendarServiceDeps {
   /** The calendar event repository (output port) to read/write events on */
   events: CalendarEventRepositoryPort;
+  agendaList: CalendarListRepositoryPort;
+  preferences: PreferencesPort;
   /** The authentication service, re-establishing the session on a 401 (#23) */
   authentication: AuthenticationServicePort;
   /** The permission service, deciding editability (ADR-0004) */
@@ -105,6 +110,8 @@ export interface CalendarServiceDeps {
  */
 export class CalendarService implements CalendarServicePort {
   private events: CalendarEventRepositoryPort;
+  private agendaList: CalendarListRepositoryPort;
+  private preferences: PreferencesPort;
   private authentication: AuthenticationServicePort;
   private permissions: PermissionServicePort;
   private clock: ClockPort;
@@ -119,11 +126,17 @@ export class CalendarService implements CalendarServicePort {
    */
   constructor(deps: CalendarServiceDeps) {
     this.events = deps.events;
+    this.agendaList = deps.agendaList;
+    this.preferences = deps.preferences;
     this.authentication = deps.authentication;
     this.permissions = deps.permissions;
     this.clock = deps.clock;
     this.eventFormat = deps.eventFormat;
     this.rooms = deps.rooms;
+  }
+
+  getAgendas(): Promise<CalendarAgenda[]> {
+    return this.withFreshSession(() => this.agendaList.fetchAgendas());
   }
 
   /**
@@ -149,14 +162,22 @@ export class CalendarService implements CalendarServicePort {
 
   /**
    * Create a new booking: serialize it into the standardized event format
-   * and store it through the event repository. The stored event is parsed
-   * back into domain language, so callers get the booking as the calendar
-   * source stored it.
+   * and store it through the event repository, with an independent copy on
+   * the selected personal agenda when configured (issue #76). The stored
+   * rooms-calendar event is parsed back into domain language, so callers get
+   * the booking as the calendar source stored it.
    */
   async createBooking(booking: NewBooking): Promise<Booking> {
+    const draft = this.eventFormat.serialize(booking);
     const stored = await this.withFreshSession(() =>
-      this.events.createEvent(this.eventFormat.serialize(booking))
+      this.events.createEvent(draft)
     );
+    const personalAgendaId = this.preferences.getPersonalAgendaId();
+    if (personalAgendaId !== null) {
+      await this.withFreshSession(() =>
+        this.events.createEventOnAgenda(personalAgendaId, draft)
+      );
+    }
     return this.toBooking(this.eventFormat.parse(stored));
   }
 
@@ -189,11 +210,10 @@ export class CalendarService implements CalendarServicePort {
    * SessionExpiredError is thrown, so callers never see the raw API error
    * (issue #23).
    *
-   * A 403 means the stored session lacks the required calendar scope
-   * (sessions from before issue #14 only carry the read-only scope, so
-   * every write is rejected): a silent token re-request cannot grant the
-   * missing scope, so a MissingCalendarScopeError is thrown right away and
-   * callers prompt the user to log in again (issue #37).
+   * A 403 means the stored session lacks a required calendar scope: a silent
+   * token re-request cannot grant the missing scope, so a
+   * MissingCalendarScopeError is thrown right away and callers prompt the
+   * user to log in again (issues #37 and #76).
    */
   private async withFreshSession<T>(
     operation: () => Promise<T>,

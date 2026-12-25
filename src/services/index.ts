@@ -27,6 +27,7 @@ export type {
   Booking,
   BookingEventSource,
   BookingUpdate,
+  CalendarAgenda,
   CalendarResource,
   CalendarServicePort,
   DayRange,
@@ -50,6 +51,7 @@ export type {
   StoredEvent,
 } from "./calendar/CalendarEventRepositoryPort.ts";
 export { CalendarApiError } from "./calendar/CalendarEventRepositoryPort.ts";
+export type { CalendarListRepositoryPort } from "./calendar/CalendarListRepositoryPort.ts";
 export { CalendarService } from "./calendar/CalendarService.ts";
 export {
   CALENDAR_ID,

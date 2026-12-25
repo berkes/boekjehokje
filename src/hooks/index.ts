@@ -22,6 +22,10 @@ export {
 export { SessionProvider, useSession } from "./useSession.tsx";
 export { useCalendar, type UseCalendarReturn } from "./useCalendar.ts";
 export {
+  useCalendarAgendas,
+  type UseCalendarAgendasReturn,
+} from "./useCalendarAgendas.ts";
+export {
   type ActionToast,
   usePendingActions,
   type UsePendingActionsOptions,

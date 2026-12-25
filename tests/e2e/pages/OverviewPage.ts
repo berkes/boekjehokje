@@ -975,6 +975,7 @@ export class OverviewPage {
     method?: string;
     /** Event id the write targets (in the request path), when known */
     eventId?: string;
+    calendarId?: string;
     summary: string;
     description?: string;
     start: string;
@@ -984,6 +985,12 @@ export class OverviewPage {
       () => {
         for (const write of this.calendarWrites) {
           if (expected.method && write.method !== expected.method) continue;
+          if (
+            expected.calendarId &&
+            !write.path.includes(`/calendars/${expected.calendarId}/events`)
+          ) {
+            continue;
+          }
           if (
             expected.eventId &&
             !write.path.endsWith(`/events/${expected.eventId}`)

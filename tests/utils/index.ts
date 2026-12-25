@@ -24,6 +24,7 @@ export {
   type RecordedWrite,
   storedEvent,
 } from "./calendar.ts";
+export { FakePreferencesService } from "./preferences.ts";
 export { FakeTimer } from "./timers.ts";
 export {
   buildTestServices,

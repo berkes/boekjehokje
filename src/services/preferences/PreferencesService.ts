@@ -3,8 +3,8 @@
  *
  * Implements the PreferencesPort: the user preferences the app keeps in
  * localStorage (never business data) - the booker name and contact the
- * bookings carry (issue #18), the booking form's last-used contact and the
- * hidden room columns. The service owns the storage keys, the
+ * bookings carry (issue #18), the booking form's last-used contact, the
+ * hidden room columns and the selected personal agenda. The service owns the storage keys, the
  * serialization and the validation; the injected key-value store
  * repository stays dumb and only stores what it is handed.
  */
@@ -23,6 +23,8 @@ const HIDDEN_ROOMS_STORAGE_KEY = "boekjehokje_hidden_rooms";
 
 /** Storage key for the Digitale Werkplaats membership declaration (#43) */
 const IN_DIGITALE_WERKPLATS_STORAGE_KEY = "boekjehokje_in_digitale_werkplaats";
+
+const PERSONAL_AGENDA_ID_STORAGE_KEY = "boekjehokje_personal_agenda_id";
 
 /**
  * The dependencies of the preferences service, passed in on creation
@@ -135,6 +137,26 @@ export class PreferencesService implements PreferencesPort {
     this.write(
       IN_DIGITALE_WERKPLATS_STORAGE_KEY,
       JSON.stringify(inDigitaleWerkplaats),
+    );
+  }
+
+  getPersonalAgendaId(): string | null {
+    const serialized = this.read(PERSONAL_AGENDA_ID_STORAGE_KEY);
+    if (serialized === null) {
+      return null;
+    }
+    try {
+      const parsed: unknown = JSON.parse(serialized);
+      return typeof parsed === "string" && parsed.trim() !== "" ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  savePersonalAgendaId(agendaId: string | null): void {
+    this.write(
+      PERSONAL_AGENDA_ID_STORAGE_KEY,
+      JSON.stringify(agendaId?.trim() || null),
     );
   }
 

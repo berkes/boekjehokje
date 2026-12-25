@@ -98,6 +98,40 @@ Deno.test("getInDigitaleWerkplaats returns false for invalid stored data", () =>
   assertEquals(makeService(store2).service.getInDigitaleWerkplaats(), false);
 });
 
+Deno.test("getPersonalAgendaId returns null when no agenda is selected", () => {
+  assertEquals(makeService().service.getPersonalAgendaId(), null);
+});
+
+Deno.test("savePersonalAgendaId persists the selection and can clear it", () => {
+  const { service } = makeService();
+
+  service.savePersonalAgendaId("personal@boekjehokje.test");
+  assertEquals(
+    service.getPersonalAgendaId(),
+    "personal@boekjehokje.test",
+  );
+
+  service.savePersonalAgendaId(null);
+  assertEquals(service.getPersonalAgendaId(), null);
+});
+
+Deno.test("getPersonalAgendaId returns null for invalid stored data", () => {
+  const store = new InMemoryKeyValueStore();
+  store.write("boekjehokje_personal_agenda_id", "{not json");
+  assertEquals(makeService(store).service.getPersonalAgendaId(), null);
+
+  const nonStringStore = new InMemoryKeyValueStore();
+  nonStringStore.write("boekjehokje_personal_agenda_id", JSON.stringify(42));
+  assertEquals(
+    makeService(nonStringStore).service.getPersonalAgendaId(),
+    null,
+  );
+
+  const emptyStore = new InMemoryKeyValueStore();
+  emptyStore.write("boekjehokje_personal_agenda_id", JSON.stringify(" "));
+  assertEquals(makeService(emptyStore).service.getPersonalAgendaId(), null);
+});
+
 Deno.test("getHiddenRooms returns null when nothing is stored", () => {
   assertEquals(makeService().service.getHiddenRooms(), null);
 });
@@ -184,9 +218,11 @@ Deno.test("the service does not throw when the store fails", () => {
     service.saveBookerName("Bèr de Tester");
     service.saveBookerContact("ber@boekjehokje.test");
     service.saveHiddenRooms(new Set(["Kletshok 03"]));
+    service.savePersonalAgendaId("personal@boekjehokje.test");
     assertEquals(service.getBookerName(), "");
     assertEquals(service.getBookerContact(), "");
     assertEquals(service.getHiddenRooms(), null);
+    assertEquals(service.getPersonalAgendaId(), null);
   } catch {
     assert(false, "preference operations should not throw");
   }

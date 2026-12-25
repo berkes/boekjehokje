@@ -34,20 +34,23 @@ API instead (`PUT /__admin/files/...` for the response template,
   `src/services/authentication/GoogleAuthenticationAdapter.ts`) and default to
   the real Google endpoints. The suite overrides them to
   `http://localhost:8081`.
-- **WireMock stubs** — `tests/e2e/wiremock/` holds the mappings (calendar events
-  read plus the event write operations POST/PATCH/DELETE, the People API, and a
-  CORS preflight; the browser preflights the `Authorization` header). The events
-  read is a scenario (`calendar-401`): while the scenario is in state
-  `Unauthorized`, one request is answered 401 (issue #67); specs flip the state
-  through the admin API (`PUT /__admin/scenarios/calendar-401/state` with
-  `{"state": "Unauthorized"}`) and reset with `POST /__admin/scenarios/reset`.
-  The Handlebars templates in `__files/` (`calendar-events.hbs` renders the
-  bookings, `calendar-event-written.hbs` echoes a written event back). The
-  bookings transcribe the current-week demo content of
-  `src/services/calendar/DemoCalendarRepositoryAdapter.ts`; dates are not
-  hardcoded but templated relative to the Monday of the week of the day the app
-  requests (`timeMin`, the start of the selected day — the app fetches one day
-  at a time), so day navigation in the UI keeps hitting the same week pattern.
+- **WireMock stubs** — `tests/e2e/wiremock/` holds the mappings (calendar-list
+  and calendar events reads plus the event write operations POST/PATCH/DELETE,
+  the People API, and a CORS preflight; the browser preflights the
+  `Authorization` header). The events read is a scenario (`calendar-401`): while
+  the scenario is in state `Unauthorized`, one request is answered 401 (issue
+  #67); specs flip the state through the admin API
+  (`PUT /__admin/scenarios/calendar-401/state` with `{"state": "Unauthorized"}`)
+  and reset with `POST /__admin/scenarios/reset`. The Handlebars templates in
+  `__files/` (`calendar-events.hbs` renders the bookings,
+  `calendar-event-written.hbs` echoes a written event back). The
+  `calendar-list.json` mapping offers "Bèr" and "Bèr persoonlijk" for the
+  personal-agenda picker (issue #76). The bookings transcribe the current-week
+  demo content of `src/services/calendar/DemoCalendarRepositoryAdapter.ts`;
+  dates are not hardcoded but templated relative to the Monday of the week of
+  the day the app requests (`timeMin`, the start of the selected day — the app
+  fetches one day at a time), so day navigation in the UI keeps hitting the same
+  week pattern.
 - **Fake session** — the `authedPage` fixture seeds the session the
   AuthenticationService restores from localStorage
   (`boekjehokje_authentication`, the seam documented in AGENTS.md). The mocked
@@ -83,10 +86,12 @@ The conventions, in short:
   change, the expected strings in the tests change with them.
 - **Booking specs cover the writes**: confirming the booking form POSTs the
   standardized event to the mocked events endpoint (issue #14), the
-  update/delete flows are issue #13. Since the undo feature (issue #36) the
-  writes are queued and only sent after the 15 second undo delay, so the write
-  specs advance the fixed page clock past it with `runPendingActions()`; the
-  timed undo toast itself is covered by `undo.spec.ts`.
+  update/delete flows are issue #13, and the personal-agenda spec verifies the
+  same create POST reaches both the NYMA and selected personal calendar (issue
+  #76). Since the undo feature (issue #36) the writes are queued and only sent
+  after the 15 second undo delay, so the write specs advance the fixed page
+  clock past it with `runPendingActions()`; the timed undo toast itself is
+  covered by `undo.spec.ts`.
 
 `deno lint` and `deno fmt --check` cover `tests/e2e/` together with the rest of
 the repository. Type-checking does not: `deno task build` (tsc) only covers
