@@ -14,6 +14,10 @@ See room availability and book rooms through an intuitive interface. All data is
 stored in Google Calendar, so you can continue using Google Calendar directly if
 you prefer.
 
+You can optionally copy each new booking to a personal Google calendar selected
+in Settings. The copy is independent: later changes or deletion on the board do
+not change the personal copy.
+
 ## Updating the landing page screenshots
 
 The front page shows screenshots of the calendar overview, bundled from

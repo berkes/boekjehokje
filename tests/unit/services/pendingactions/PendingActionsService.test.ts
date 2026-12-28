@@ -158,6 +158,7 @@ Deno.test("cancelAll cancels every pending action and nothing is written after t
 Deno.test("a write that throws emits failed with the error and leaves the queue", async () => {
   const timer = new FakeTimer();
   const failingCalendar: CalendarServicePort = {
+    getAgendas: () => Promise.resolve([]),
     getDay: () => Promise.resolve([]),
     createBooking: () => Promise.reject(new Error("kalender kapot")),
     updateBooking: () => Promise.reject(new Error("kalender kapot")),

@@ -13,6 +13,7 @@ import {
   FakeAuthenticationService,
   FakeCalendarEventRepository,
   FakeClock,
+  FakePreferencesService,
   storedEvent,
 } from "../../../utils/index.ts";
 import type { StoredEvent } from "../../../../src/services/calendar/CalendarEventRepositoryPort.ts";
@@ -21,6 +22,7 @@ import { CalendarService } from "../../../../src/services/calendar/CalendarServi
 import { EventFormatService } from "../../../../src/services/eventformat/index.ts";
 import {
   type BookingUpdate,
+  type CalendarAgenda,
   getDayRange,
   MissingCalendarScopeError,
   type NewBooking,
@@ -58,20 +60,34 @@ function makeService(
   permissionsPort: PermissionServicePort = permissions(false),
   now: Date = DAY,
   authentication: FakeAuthenticationService = new FakeAuthenticationService(),
+  agendas: CalendarAgenda[] = [],
 ) {
   const clock = new FakeClock(now);
-  const repo = new FakeCalendarEventRepository(events);
+  const repo = new FakeCalendarEventRepository(events, agendas);
+  const preferences = new FakePreferencesService();
   const rooms = new RoomsService();
   const service = new CalendarService({
     events: repo,
+    agendaList: repo,
+    preferences,
     authentication,
     permissions: permissionsPort,
     clock,
     eventFormat: new EventFormatService({ rooms }),
     rooms,
   });
-  return { service, repo, clock, authentication };
+  return { service, repo, clock, authentication, preferences };
 }
+
+Deno.test("getAgendas returns the agendas available to the signed-in user", async () => {
+  const agendas = [
+    { id: "primary", name: "Bèr" },
+    { id: "personal@boekjehokje.test", name: "Persoonlijk" },
+  ];
+  const { service } = makeService([], undefined, DAY, undefined, agendas);
+
+  assertEquals(await service.getAgendas(), agendas);
+});
 
 Deno.test("getDayRange returns the local midnight-to-midnight range of the day", () => {
   const range = getDayRange(DAY);
@@ -428,8 +444,34 @@ Deno.test("createBooking writes the standardized event format to the repository"
   assertEquals(created.end, new Date("2026-10-28T10:55:00Z"));
 });
 
+Deno.test("createBooking duplicates the same draft to the selected personal agenda", async () => {
+  const { service, repo, preferences } = makeService();
+  preferences.savePersonalAgendaId("personal@boekjehokje.test");
+  const booking: NewBooking = {
+    room: "Kletshok 03",
+    booker: "Bèr",
+    contact: "ber@boekjehokje.test",
+    start: new Date("2026-10-28T10:00:00Z"),
+    end: new Date("2026-10-28T10:55:00Z"),
+  };
+
+  await service.createBooking(booking);
+
+  assertEquals(repo.writes.length, 2);
+  assertEquals(repo.writes[0].agendaId, undefined);
+  assertEquals(repo.writes[1].agendaId, "personal@boekjehokje.test");
+  assertEquals(repo.writes[1].draft, repo.writes[0].draft);
+  assertEquals(repo.writes[1].draft, {
+    summary: "03 KH | Bèr",
+    description: "ber@boekjehokje.test",
+    start: new Date("2026-10-28T10:00:00Z"),
+    end: new Date("2026-10-28T10:55:00Z"),
+  });
+});
+
 Deno.test("updateBooking stores the standardized event format onto the existing event", async () => {
-  const { service, repo } = makeService();
+  const { service, repo, preferences } = makeService();
+  preferences.savePersonalAgendaId("personal@boekjehokje.test");
 
   const update: BookingUpdate = {
     id: "event-1",
@@ -457,7 +499,7 @@ Deno.test("updateBooking stores the standardized event format onto the existing 
 });
 
 Deno.test("deleteBooking deletes the event through the repository", async () => {
-  const { service, repo } = makeService([
+  const { service, repo, preferences } = makeService([
     storedEvent(
       "event-1",
       "05 kletshok - Peter",
@@ -465,6 +507,7 @@ Deno.test("deleteBooking deletes the event through the repository", async () => 
       at(6, "11:00"),
     ),
   ]);
+  preferences.savePersonalAgendaId("personal@boekjehokje.test");
 
   await service.deleteBooking("event-1");
 

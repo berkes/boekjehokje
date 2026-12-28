@@ -1,0 +1,29 @@
+{
+  "name": "calendar-list",
+  "request": {
+    "method": "GET",
+    "urlPath": "/calendar/v3/users/me/calendarList"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json; charset=UTF-8",
+      "Access-Control-Allow-Origin": "*"
+    },
+    "jsonBody": {
+      "items": [
+        {
+          "id": "ber@boekjehokje.test",
+          "summary": "Bèr",
+          "primary": true,
+          "accessRole": "owner"
+        },
+        {
+          "id": "personal@boekjehokje.test",
+          "summary": "Bèr persoonlijk",
+          "accessRole": "owner"
+        }
+      ]
+    }
+  }
+}

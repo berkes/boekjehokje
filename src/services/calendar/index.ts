@@ -13,6 +13,7 @@ export type {
   Booking,
   BookingEventSource,
   BookingUpdate,
+  CalendarAgenda,
   CalendarResource,
   CalendarServicePort,
   DayRange,
@@ -36,6 +37,7 @@ export {
   type EventDraft,
   type StoredEvent,
 } from "./CalendarEventRepositoryPort.ts";
+export type { CalendarListRepositoryPort } from "./CalendarListRepositoryPort.ts";
 export {
   CALENDAR_ID,
   GoogleCalendarRepositoryAdapter,

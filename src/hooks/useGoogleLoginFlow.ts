@@ -16,14 +16,15 @@ import type { OverridableTokenClientConfig } from "@react-oauth/google";
 import type { GoogleOAuthResponse } from "../services/authentication/GoogleAuthenticationAdapter.ts";
 
 /**
- * Google OAuth scopes for the People API and Calendar API. The Calendar
- * scope is `calendar.events` (read/write on events, issue #14), not
- * `calendar.readonly`: existing users must log in again to grant it.
+ * Google OAuth scopes for the People API and Calendar API: read/write events
+ * (issue #14) and read the calendar list for the personal-agenda picker
+ * (issue #76). Existing users must log in again to grant new scopes.
  */
 const GOOGLE_OAUTH_SCOPES = [
   "https://www.googleapis.com/auth/userinfo.profile",
   "https://www.googleapis.com/auth/userinfo.email",
   "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
 ].join(" ");
 
 /** A login attempt that has been started but not yet settled */

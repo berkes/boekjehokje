@@ -39,21 +39,24 @@ export function Privacy(): React.JSX.Element {
         via Google OAuth. De accesstoken en je profielgegevens (naam,
         e-mailadres, profielfoto) worden alleen in je browser opgeslagen
         (localStorage) en gebruikt om de gedeelde NYMA Google Agenda te lezen en
-        er boekingen in te zetten. De scopes zijn beperkt tot je profiel en de
-        agenda-events.
+        er boekingen in te zetten. Als je dat instelt, maakt de app ook een
+        kopie in je eigen Google Agenda. De scopes zijn beperkt tot je profiel,
+        de agenda-events en het lezen van je agendalijst.
       </Typography>
       <Typography sx={{ mt: 2 }}>
         <strong>Voorkeuren:</strong>{" "}
-        de boekernaam, het contact, de verborgen ruimtes en het Digitale
-        Werkplaats-vinkje worden als voorkeuren in je browser opgeslagen
-        (localStorage). Dit zijn geen boekingen — alleen je eigen instellingen
-        op dit apparaat.
+        de boekernaam, het contact, de verborgen ruimtes, het Digitale
+        Werkplaats-vinkje en de gekozen persoonlijke agenda worden als
+        voorkeuren in je browser opgeslagen (localStorage). Dit zijn geen
+        boekingen — alleen je eigen instellingen op dit apparaat.
       </Typography>
       <Typography sx={{ mt: 2 }}>
         <strong>Boekingen:</strong>{" "}
-        alle boekingen staan in de gedeelde NYMA Google Agenda bij Google.
+        alle ruimteboekingen staan in de gedeelde NYMA Google Agenda bij Google.
         Boekjehokje leest en schrijft daar direct in; wij slaan zelf geen
-        boekingen op.
+        boekingen op. Kies je een persoonlijke agenda, dan krijgt een nieuwe
+        boeking ook een zelfstandige kopie daar. Latere wijzigingen of
+        verwijderingen op het bord veranderen die kopie niet.
       </Typography>
 
       <Typography variant="h3" component="h2" sx={{ mt: 4, mb: 1 }}>
@@ -76,7 +79,8 @@ export function Privacy(): React.JSX.Element {
         Je inlogsessie blijft in localStorage staan tot de token vervalt of je
         uitlogt. Je voorkeuren blijven staan tot je ze wijzigt of je
         browsergegevens wist. Boekingen blijven in de Google Agenda staan
-        volgens het beleid van de NYMA Makersplaats.
+        volgens het beleid van de NYMA Makersplaats of, voor een persoonlijke
+        kopie, volgens het beleid van je eigen agenda.
       </Typography>
 
       <Typography variant="h3" component="h2" sx={{ mt: 4, mb: 1 }}>
@@ -86,7 +90,8 @@ export function Privacy(): React.JSX.Element {
         Je hebt recht op inzage, correctie en verwijdering van je gegevens. De
         gegevens in je browser (sessie en voorkeuren) verwijder je door uit te
         loggen en je browsergegevens te wissen; boekingen in de gedeelde agenda
-        beheer je zelf in Google Calendar. Neem voor vragen contact op via{" "}
+        en eventuele persoonlijke kopieën beheer je zelf in Google Calendar.
+        Neem voor vragen contact op via{" "}
         <Link href="https://github.com/berkes/boekjehokje/issues">
           de issue tracker
         </Link>

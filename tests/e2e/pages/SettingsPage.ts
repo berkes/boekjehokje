@@ -75,7 +75,7 @@ export class SettingsPage {
   async saveBookerDetails(): Promise<this> {
     await this.page.getByRole("button", { name: "Opslaan" }).click();
     await expect(
-      this.page.getByText("Boekingsgegevens opgeslagen"),
+      this.page.getByText("Instellingen opgeslagen"),
     ).toBeVisible();
     return this;
   }
@@ -103,6 +103,20 @@ export class SettingsPage {
       name: "Ik zit in de Digitale Werkplaats",
     }).check();
     return this;
+  }
+
+  async selectPersonalAgenda(name: string): Promise<this> {
+    await this.page.getByRole("combobox", {
+      name: "Kopieer boekingen naar",
+    }).click();
+    await this.page.getByRole("option", { name, exact: true }).click();
+    return this;
+  }
+
+  async assertPersonalAgendaSelected(name: string): Promise<void> {
+    await expect(
+      this.page.getByRole("combobox", { name: "Kopieer boekingen naar" }),
+    ).toHaveText(name);
   }
 
   /**

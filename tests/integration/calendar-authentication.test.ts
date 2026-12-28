@@ -14,6 +14,7 @@ import { assert, assertEquals, assertRejects } from "@std/assert";
 import {
   FakeAuthenticationProvider,
   FakeCalendarEventRepository,
+  FakePreferencesService,
   fakeTokens,
   fakeUser,
   InMemorySessionStorage,
@@ -65,6 +66,8 @@ function makeTree(
   const rooms = new RoomsService();
   const calendar = new CalendarService({
     events: repo,
+    agendaList: repo,
+    preferences: new FakePreferencesService(),
     authentication,
     permissions: readOnly,
     clock: { now: () => DAY },

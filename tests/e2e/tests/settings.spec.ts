@@ -94,6 +94,37 @@ test("User can change the booker name in the booking form, which is stored as a 
   await settings.assertShowsBookerDetails("Sanne", MOCK_USER.email);
 });
 
+test("User can copy a new booking to a personal agenda", async ({ authedPage }) => {
+  const overview = await new OverviewPage(authedPage).goto();
+  const settings = await overview.openSettingsViaProfileMenu();
+
+  await settings.assertPersonalAgendaSelected("Geen persoonlijke agenda");
+  await settings.selectPersonalAgenda("Bèr persoonlijk");
+  await settings.saveBookerDetails();
+  await settings.assertPersonalAgendaSelected("Bèr persoonlijk");
+
+  await overview.goto();
+  await overview.clickFreeSlot("Kletshok 03", "10:30");
+  await overview.submitBookingForm();
+  await overview.runPendingActions();
+
+  const expected = {
+    method: "POST",
+    summary: "03 KH | Bèr",
+    description: "ber@boekjehokje.test",
+    start: "2026-10-28T10:00:00.000Z",
+    end: "2026-10-28T10:55:00.000Z",
+  };
+  await overview.assertBookingWasWritten({
+    ...expected,
+    calendarId: "agendadesmeltkroes@gmail.com",
+  });
+  await overview.assertBookingWasWritten({
+    ...expected,
+    calendarId: "personal@boekjehokje.test",
+  });
+});
+
 /**
  * Given I am signed in
  * When I press "Uitloggen" on the settings page

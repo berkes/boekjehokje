@@ -6,10 +6,12 @@ import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
+import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
-import { usePreferences } from "../../hooks/index.ts";
+import { useCalendarAgendas, usePreferences } from "../../hooks/index.ts";
 import { useSession } from "../../hooks/useSession.tsx";
+import { MissingCalendarScopeError } from "../../services/index.ts";
 
 /**
  * Settings page component
@@ -23,8 +25,14 @@ import { useSession } from "../../hooks/useSession.tsx";
  * changed here, and take effect for the next booking without re-login.
  */
 export function Settings(): React.JSX.Element {
-  const { user, logout } = useSession();
+  const { user, logout, login } = useSession();
   const preferences = usePreferences();
+  const {
+    agendas,
+    isLoading: agendasLoading,
+    error: agendasError,
+    reload: reloadAgendas,
+  } = useCalendarAgendas();
 
   const [bookerName, setBookerName] = useState(() =>
     preferences.getBookerName() || user!.name
@@ -35,6 +43,9 @@ export function Settings(): React.JSX.Element {
   const [inDigitaleWerkplaats, setInDigitaleWerkplaats] = useState(() =>
     preferences.getInDigitaleWerkplaats()
   );
+  const [personalAgendaId, setPersonalAgendaId] = useState(() =>
+    preferences.getPersonalAgendaId() ?? ""
+  );
   const [saved, setSaved] = useState(false);
 
   const handleSave = (event: React.FormEvent): void => {
@@ -42,8 +53,16 @@ export function Settings(): React.JSX.Element {
     preferences.saveBookerName(bookerName.trim());
     preferences.saveBookerContact(contact.trim());
     preferences.saveInDigitaleWerkplaats(inDigitaleWerkplaats);
+    preferences.savePersonalAgendaId(personalAgendaId || null);
     setSaved(true);
   };
+
+  const handleReLogin = async (): Promise<void> => {
+    await login();
+    await reloadAgendas();
+  };
+  const needsAgendaReLogin = agendasError instanceof
+    MissingCalendarScopeError;
 
   return (
     <Box sx={{ py: 4 }}>
@@ -143,13 +162,66 @@ export function Settings(): React.JSX.Element {
             Leden van de Digitale Werkplaats krijgen geen waarschuwing bij het
             boeken van de Tuinkamer.
           </Typography>
+
+          <Typography variant="h3" component="h2">
+            Persoonlijke agenda
+          </Typography>
+          <Typography>
+            Kies een eigen agenda als je nieuwe boekingen daar ook wilt
+            terugzien. Wijzigingen en verwijderingen worden niet gekopieerd.
+          </Typography>
+          <TextField
+            select
+            slotProps={{ select: { displayEmpty: true } }}
+            label="Kopieer boekingen naar"
+            value={personalAgendaId}
+            onChange={(event) => {
+              setPersonalAgendaId(event.target.value);
+              setSaved(false);
+            }}
+            disabled={agendasLoading}
+            helperText={agendasLoading
+              ? "Agenda's laden…"
+              : "Laat leeg om geen kopie in een persoonlijke agenda te maken."}
+            fullWidth
+          >
+            <MenuItem value="">Geen persoonlijke agenda</MenuItem>
+            {personalAgendaId !== "" &&
+              !agendas.some((agenda) => agenda.id === personalAgendaId) && (
+              <MenuItem value={personalAgendaId}>{personalAgendaId}</MenuItem>
+            )}
+            {agendas.map((agenda) => (
+              <MenuItem key={agenda.id} value={agenda.id}>
+                {agenda.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          {agendasError && (
+            <Alert
+              severity="error"
+              action={
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={needsAgendaReLogin
+                    ? () => void handleReLogin()
+                    : () => void reloadAgendas()}
+                >
+                  {needsAgendaReLogin ? "Log opnieuw in" : "Opnieuw proberen"}
+                </Button>
+              }
+            >
+              {needsAgendaReLogin
+                ? "Je sessie heeft niet de juiste rechten om je agenda's op te halen. Log opnieuw in."
+                : "Je agenda's konden niet worden geladen."}
+            </Alert>
+          )}
+
           <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Button type="submit" variant="contained">
               Opslaan
             </Button>
-            {saved && (
-              <Alert severity="success">Boekingsgegevens opgeslagen</Alert>
-            )}
+            {saved && <Alert severity="success">Instellingen opgeslagen</Alert>}
           </Box>
         </Stack>
       </Box>

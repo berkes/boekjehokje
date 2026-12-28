@@ -21,7 +21,11 @@ import type {
   EventDraft,
   StoredEvent,
 } from "./CalendarEventRepositoryPort.ts";
-import type { DayRange } from "./CalendarServicePort.ts";
+import type {
+  CalendarAgenda,
+  DayRange,
+} from "./CalendarServicePort.ts";
+import type { CalendarListRepositoryPort } from "./CalendarListRepositoryPort.ts";
 
 /**
  * The demo week a booking is in, relative to the current week
@@ -2670,7 +2674,7 @@ const DEMO_BOOKINGS: DemoBooking[] = [
  * network or Google Calendar.
  */
 export class DemoCalendarRepositoryAdapter
-  implements CalendarEventRepositoryPort {
+  implements CalendarEventRepositoryPort, CalendarListRepositoryPort {
   private user: AuthenticatedUser | null;
   private clock: ClockPort;
   private createdCount = 0;
@@ -2685,6 +2689,10 @@ export class DemoCalendarRepositoryAdapter
   constructor(deps: { user: AuthenticatedUser | null; clock: ClockPort }) {
     this.user = deps.user;
     this.clock = deps.clock;
+  }
+
+  fetchAgendas(): Promise<CalendarAgenda[]> {
+    return Promise.resolve([]);
   }
 
   /**
@@ -2707,6 +2715,13 @@ export class DemoCalendarRepositoryAdapter
     return Promise.resolve(
       this.asStoredEvent(draft, `demo-created-${this.createdCount++}`),
     );
+  }
+
+  createEventOnAgenda(
+    _agendaId: string,
+    draft: EventDraft,
+  ): Promise<StoredEvent> {
+    return this.createEvent(draft);
   }
 
   /**

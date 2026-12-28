@@ -3,7 +3,8 @@
  *
  * The user preferences the app keeps on the user's own device (never
  * business data): the booker name and contact the bookings carry (issue
- * #18) and the set of hidden room columns. The port speaks domain language;
+ * #18), the set of hidden room columns and the selected personal agenda. The
+ * port speaks domain language;
  * persistence goes through the KeyValueStorePort repository.
  */
 export interface PreferencesPort {
@@ -35,4 +36,6 @@ export interface PreferencesPort {
   getInDigitaleWerkplaats(): boolean;
   /** Store the Digitale Werkplaats membership declaration */
   saveInDigitaleWerkplaats(inDigitaleWerkplaats: boolean): void;
+  getPersonalAgendaId(): string | null;
+  savePersonalAgendaId(agendaId: string | null): void;
 }

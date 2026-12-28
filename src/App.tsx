@@ -119,16 +119,18 @@ function AppServices({ children }: { children: ReactNode }): React.JSX.Element {
     const rooms = new RoomsService();
     const eventFormat = new EventFormatService({ rooms });
     const overlaps = new OverlapsService();
+    const preferences = new PreferencesService({
+      store: new LocalStorageAdapter(),
+    });
     const calendar = new CalendarService({
       events,
+      agendaList: events,
+      preferences,
       authentication,
       permissions,
       clock,
       eventFormat,
       rooms,
-    });
-    const preferences = new PreferencesService({
-      store: new LocalStorageAdapter(),
     });
     const pendingActions = new PendingActionsService({
       calendar,

@@ -13,7 +13,11 @@ import {
   type EventDraft,
   type StoredEvent,
 } from "../../src/services/calendar/CalendarEventRepositoryPort.ts";
-import type { DayRange } from "../../src/services/calendar/CalendarServicePort.ts";
+import type {
+  CalendarAgenda,
+  DayRange,
+} from "../../src/services/calendar/CalendarServicePort.ts";
+import type { CalendarListRepositoryPort } from "../../src/services/calendar/CalendarListRepositoryPort.ts";
 
 /**
  * Build a stored event fixture. Only id, summary, start and end are
@@ -50,6 +54,7 @@ export interface RecordedWrite {
   kind: "create" | "update" | "delete";
   eventId: string;
   draft?: EventDraft;
+  agendaId?: string;
 }
 
 /**
@@ -60,8 +65,9 @@ export interface RecordedWrite {
  * source does after its write — and record every call in `writes`.
  */
 export class FakeCalendarEventRepository
-  implements CalendarEventRepositoryPort {
+  implements CalendarEventRepositoryPort, CalendarListRepositoryPort {
   private events: StoredEvent[];
+  private agendas: CalendarAgenda[];
   private counter = 0;
   /** Every write, in order */
   readonly writes: RecordedWrite[] = [];
@@ -70,13 +76,21 @@ export class FakeCalendarEventRepository
   /** When set, fetchEvents rejects with this error (e.g. a 401, #23) */
   fetchError: CalendarApiError | null = null;
 
-  constructor(events: StoredEvent[] = []) {
+  constructor(
+    events: StoredEvent[] = [],
+    agendas: CalendarAgenda[] = [],
+  ) {
     this.events = [...events];
+    this.agendas = [...agendas];
   }
 
   /** The events currently stored */
   get stored(): StoredEvent[] {
     return [...this.events];
+  }
+
+  fetchAgendas(): Promise<CalendarAgenda[]> {
+    return Promise.resolve([...this.agendas]);
   }
 
   fetchEvents(range: DayRange): Promise<StoredEvent[]> {
@@ -92,8 +106,24 @@ export class FakeCalendarEventRepository
   }
 
   createEvent(draft: EventDraft): Promise<StoredEvent> {
+    return this.create(draft);
+  }
+
+  createEventOnAgenda(
+    agendaId: string,
+    draft: EventDraft,
+  ): Promise<StoredEvent> {
+    return this.create(draft, agendaId);
+  }
+
+  private create(draft: EventDraft, agendaId?: string): Promise<StoredEvent> {
     const id = `fake-created-${this.counter++}`;
-    this.writes.push({ kind: "create", eventId: id, draft });
+    this.writes.push({
+      kind: "create",
+      eventId: id,
+      draft,
+      ...(agendaId === undefined ? {} : { agendaId }),
+    });
     const stored = this.echo(draft, id);
     this.events.push(stored);
     return Promise.resolve(stored);
